@@ -69,7 +69,9 @@ C 默认按 C89 解析（声明必须写在语句前），学生会写 `for (int
   仍失败则返回 `stage: 'instrument'` 并在 `degradedMode: null` 中体现，不假装成功。
 - 静态识别是启发式：同构结构（三叉链表 vs 图十字链、双链树 vs 孩子兄弟）在代码层面不可区分，
   需要运行时形状判定（base 的 `shape.js`）或人工指定兜底。
-- 本批**只做识别**：识别结果尚未驱动渲染（下一步才是 `trace → layers[]` 接 plus 渲染器）。
+- 识别结果已经驱动渲染（见下方「渲染端」一节）：`trace → layers[]` 之后，
+  链表/树形走项目自己的 `treeviz`、图状走项目图预览、线性格子（数组 / 顺序栈）走项目数组视图，
+  与主菜单同一套观感；同时出现多个结构时仍回落到 `vendor/plus` 的卡片（一批只画一张）。
 
 ## 步骤1：循环体插桩（for/while 每轮出步）
 
@@ -114,9 +116,9 @@ if (a) { int _avc_pa; for (_avc_pa = 0; _avc_pa < (n) && _avc_pa < 24; _avc_pa++
 **已知边界**：插桩按"一条语句一行"工作，`if (...) { a=x; b=y; }` 挤在一行时那两行不会被插桩 →
 引擎会返回 0 次写入并在 `notice` 里要求拆行（前端会红字提示），不静默交付空回放。
 
-## 步骤3：trace → layers[] 适配器（接进 plus 渲染器，不改 Step v1 schema）
+## 步骤3：trace → layers[] 适配器（不改 Step v1 schema；layers 再交给项目自己的视图）
 
-`engine-layers.js` 把引擎事件折叠成 plus 只认的 `layers[]`（`{id,title,style,props,data,roles}`）：
+`engine-layers.js` 把引擎事件折叠成 `layers[]`（`{id,title,style,props,data,roles}`）：
 
 | 引擎事件 | 判据 | 折叠成 |
 | --- | --- | --- |
@@ -133,8 +135,11 @@ if (a) { int _avc_pa; for (_avc_pa = 0; _avc_pa < (n) && _avc_pa < 24; _avc_pa++
   适配器按 `L` 里的地址去重，遇到重复地址即截断 —— 网上样例的结点数从 24 降到 1~5（真实长度）。
 - 悬空孩子引用会被裁掉并记 `data.truncatedChildren`（`MAX_NODES=32` 与运行时上限一致）。
 - `POST /api/detect/trace` 支持 `withLayers:true`，返回 `layerRun`（每步一层）；请求体上限从 10KB 放宽到 256KB。
-- 前端 `engine-program.js`（`runEngineProgram`）把 `layerRun` 组装成 `plus:true / structure:'structure'` 的 run，
-  直接交给 `createPlusView`（svg-stage）渲染；`app.js` 里"写了 `int main` 就是整程序模式"。
+- 前端 `engine-program.js`（`runEngineProgram`）把 `layerRun` 组装成 run：
+  线性结构（style 1/5/6 数组、style 7 顺序栈）→ `structure:'array'`（项目数组视图 `.bsviz`）；
+  链表（style 3）/树形（style 9、style 10 且 `props.layout==='tree'`）→ `treeviz`；
+  图状（style 10）→ 项目图预览；**多个结构同时出现**时仍是 `vendor/plus` 卡片（一批一张，见已知边界）。
+  `app.js` 里"写了 `int main` 就是整程序模式"。
 
 ## 步骤4：网上真实样例 + 端到端测试
 
@@ -148,7 +153,7 @@ if (a) { int _avc_pa; for (_avc_pa = 0; _avc_pa < (n) && _avc_pa < 24; _avc_pa++
   `stdbool.h`（C99 bool/true/false）与 `stdint.h`（定宽类型）；另外 `traceProgram` 会去掉粘贴代码的 UTF-8 BOM
   （Watcom 会把 BOM 报成非法字符）。
 - 实测：`ok:true` / `degradedMode:'full'` / **312 步 / 1690 事件** / `layerRun.style=3` / `families=['list']`，
-  再经 vendor 的 svg-stage 渲染 40 步无异常、DOM 元素数 ≥ 图元数。
+  再经项目 `treeviz` 逐帧渲染 40 步无异常、每步画出的结点数等于该步层里的结点数。
 
 ## 允许哪些库（实测清单，见 tests/custom-headers.test.mjs）
 

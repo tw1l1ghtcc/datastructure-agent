@@ -82,6 +82,27 @@ export function describeGraphStep(run, step) {
           : '由 ' + oldDegree + ' 减为 ' + degree + (degree === 0 ? '，它已加入零入度队列。' : '，仍有前置顶点。'));
       } else detail = '零入度队列：' + sequence(state.queue) + '。已输出：' + sequence(state.resultOrder) + '。';
       break;
+    // 002 示例库新案例
+    case 'bellman-ford': {
+      const distances = Object.entries(state.dist ?? {}).map(([name, value]) => name + '：' + value).join('、');
+      detail = (state.round === null || state.round === undefined ? '' : '第 ' + state.round + ' 轮 ｜ ')
+        + '最短距离：' + (distances || '空')
+        + (state.negativeCycle ? ' ｜ 检测到负权回路，最短路径无定义' : '');
+      break;
+    }
+    case 'strongly-connected': {
+      const phaseText = state.phase === 'dfs1' ? '第一遍 DFS（求完成顺序）'
+        : state.phase === 'dfs2' ? '第二遍 DFS（转置图上收集分量）' : '完成';
+      const components = (state.components ?? []).map(component => '{' + component.join('、') + '}').join(' ') || '暂无';
+      detail = '阶段：' + phaseText
+        + ' ｜ 完成顺序：' + sequence(state.finishOrder ?? [])
+        + ' ｜ 已找到分量：' + components;
+      break;
+    }
+    default:
+      // 未登记说明文案的新图算法也不能把 undefined 写进面板
+      detail = done ? '运行结束' : '';
+      break;
   }
-  return { action, detail };
+  return { action, detail: detail ?? '' };
 }

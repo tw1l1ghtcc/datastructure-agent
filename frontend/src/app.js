@@ -13,26 +13,29 @@ import { arraySearch } from './features/workbench/array-search.js';
 import { createAlgorithmMenu } from './features/workbench/algorithm-menu.js';
 import { graphAlgorithm } from './features/workbench/graph-algorithms.js';
 import { parseInput, validateRun } from './features/workbench/input.js';
+import { SORT_ALGORITHMS as SORT_ALGORITHM_IDS, SORT_TITLES } from './features/workbench/sort-algorithms.js';
 import { describeStep } from './features/visualization/index.js';
 import { createVizWindow } from './features/visualization/window.js';
+import { usesTreeView } from './features/visualization/tree-view.js';
 import { isPlus, buildPlusRun, plusCase } from './features/visualization/ext/plus-bridge.js';
 import { createPlusSamples } from './features/workbench/plus-samples.js';
 import { plusStepVariables } from './features/workbench/step-vars.js';
 import { createDetectPanel } from './features/custom-code/detect-panel.js';
 import { createEngineProgramRun, isProgramSource, looksLikeFullSource, looksLikeCpp } from './features/custom-code/engine-program.js';
 import { CUSTOM_SAMPLES, customSample, loadCustomSample } from './features/custom-code/samples.js';
+import { buildAnimationHTML, collectExportCss, downloadHTML, exportFileName, frameTextOf, limitExportSteps, MAX_EXPORT_STEPS } from './features/custom-code/export-animation.js';
 import { createPlayback } from './features/playback/index.js';
 import { createExercises } from './features/exercises/index.js';
 import { createAgentChat } from './features/agent/panel.js';
+import { workbenchChapters } from './features/workbench/algorithm-menu.js';
+import { createHeroCarousel, heroItemsFromChapters } from './features/workbench/catalog-hero-carousel.js';
 import { createWorkbenchUI } from './features/workbench/ui.js';
 
 const $ = id => document.getElementById(id);
 let selectedAlgorithm = 'binary-search';
 
-const SORT_ALGORITHMS = [
-  'bubble-sort', 'insertion-sort', 'binary-insertion-sort', 'shell-sort', 
-  'selection-sort', 'quick-sort', 'heap-sort', 'merge-sort'
-];
+// 排序清单的唯一来源：features/workbench/sort-algorithms.js（新增排序只改那一处）
+const SORT_ALGORITHMS = SORT_ALGORITHM_IDS;
 const isSorting = () => SORT_ALGORITHMS.includes(selectedAlgorithm);
 
 const selectedGraph = () => graphAlgorithm(selectedAlgorithm);
@@ -52,12 +55,31 @@ const unionFindForm = createUnionFindForm({ message, onChange: updateGraphDraft 
 const cForm = createDataForm({ message, onChange: updateGraphDraft });
 const gForm = createGForm({ binaryForm: createLevelOrderForm({ message, onChange: updateGraphDraft }), message, onChange: updateGraphDraft });
 const runButtonLabel = () => structuredInput() ? (run ? '重新运行' : '运行 ' + (selectedG()?.title ?? selectedC()?.title ?? (isUnionFind() ? '并查集' : selectedGraph().name))) : isCustom() ? '编译并运行' : '开始分析';
+/* 课程目录 hero 的算法条（用户 2026-11-30）：把原来写死的 1 3 5 7 9 换成工作台主界面里的**全部**算法，
+   顺序每次进目录随机、无限循环；点一个直接带着算法进工作台。
+   清单来源与算法菜单同一个（workbenchChapters），所以轮播里绝不会出现菜单点不到的算法。 */
+const heroCarousel = createHeroCarousel($('catalog-hero-carousel'), {
+  /* count 不传 = 主界面**全部**算法都进条里（顺序每次进目录随机） */
+  items: heroItemsFromChapters(workbenchChapters()),
+  /* 点一个 → 带着算法进工作台（ui 的 route() 会校验白名单再写地址栏） */
+  onPick(id) { location.hash = '#workbench?algorithm=' + encodeURIComponent(id); },
+});
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#catalog')) heroCarousel.shuffle();   // 每次回到目录换一批
+});
+
 const ui = createWorkbenchUI({
-  onNavigate(page, algorithm) {
+  onNavigate(page, algorithm, extras = {}) {
     if (page !== 'workbench' && playback?.getState().playing) playback.pause();
     if (algorithm && selectedAlgorithm !== algorithm) {
       selectedAlgorithm = algorithm;
       configureAlgorithm();
+    }
+    /* 笔记可以直链到自定义代码的某个样例（#workbench?algorithm=custom-array&sample=…）：
+       选中下拉里的那一项并把代码填进编辑框，用户到页面就能直接「编译并运行」。 */
+    if (extras.sample && customSample(extras.sample)) {
+      $('custom-sample').value = extras.sample;
+      applyCustomSample(extras.sample);
     }
   },
 });
@@ -109,7 +131,9 @@ function publish(context) {
      把上下文塞给 Agent 只会换来 404 RUN_NOT_FOUND（评审报告 §3.10）。
      所以预览不发布给 Agent，只发布给界面（步骤/练习/订阅者照常）。 */
   const preview = Boolean(context && (context.algorithm || '').startsWith('plus:'));
-  agent.setContext(isCustom() || preview ? null : context);
+  /* 自定义代码也能「问一步」：整程序/函数运行都会登记 run（见 /api/detect/trace 的 register），
+     所以这里的上下文有真 runId 可用；plus 示例是本地预览、后端没有记录，仍然不给。 */
+  agent.setContext(preview ? null : context);
   ui.setContext(context);
   updatePracticeContext(context);
   for (const listener of listeners) { try { listener(context); } catch(error) { console.error('步骤订阅失败',error); } }
@@ -210,18 +234,42 @@ function render(state) {
       : (structuredInput() || SORT_ALGORITHMS.includes(run.algorithm)) ? step.description
         : describeStep(step);
   const activeId = displayLineId(run.algorithm, step.lineId);
+  /* 引擎行号带"前置偏移"（插桩注入的 include / 辅助函数会让行号整体偏后）时，
+     精确 id 找不到对应行 —— 这时取"不超过它的最大行号"兜底，高亮与自动跟随才不会整段失效。 */
+  const activeNode = sourceNodes.get(activeId) || sourceNodes.get(step.lineId) || (() => {
+    const target = Number(step.lineId);
+    let bestId = null;
+    let bestNode = null;
+    for (const [lineId, node] of sourceNodes) {
+      const id = Number(lineId);
+      if (!Number.isFinite(id) || id > target) continue;
+      if (bestId === null || id > bestId) { bestId = id; bestNode = node; }
+    }
+    return bestNode;
+  })();
   for(const [lineId,node] of sourceNodes){
-    const active=lineId===activeId;
+    const active=node===activeNode;
     node.classList.toggle('active',active);
     if(active)node.setAttribute('aria-current','step');
     else node.removeAttribute('aria-current');
   }
-  if (run.algorithm === 'custom-array') {
-    const list = $('code-lines');
-    const activeLine = sourceNodes.get(step.lineId).getBoundingClientRect();
-    const viewport = list.getBoundingClientRect();
-    if (activeLine.top < viewport.top) list.scrollTop += activeLine.top - viewport.top;
-    else if (activeLine.bottom > viewport.bottom) list.scrollTop += activeLine.bottom - viewport.bottom;
+  /* 代码面板跟随（用户 2026-11-29）：**每步把当前行居中**，只赋一次 scrollTop（不做动画、不重试）。
+     滚动容器不能写死成 #code-lines —— 它的父级才是真正 overflow 的盒子，
+     往 #code-lines 上赋 scrollTop 是空操作（上一版就是这样没滚起来）。
+     这里从当前行往上找第一个"真的能滚"的祖先。 */
+  /* 条件原来写的是 `run.algorithm === 'custom-array'`，但自定义代码的 run 是引擎组装的，
+     它**没有 algorithm 字段**（只有 plus/structure/sourceLines/steps…），所以这段一直没执行过 ——
+     这就是"高亮有、滑块不动"的原因。改成"有源码行就跟随"。 */
+  if (activeNode && (run.algorithm === 'custom-array' || run.sourceLines)) {
+    let scroller = activeNode.parentElement;
+    while (scroller && scroller !== document.body && scroller.scrollHeight - scroller.clientHeight < 4) {
+      scroller = scroller.parentElement;
+    }
+    if (scroller && scroller !== document.body) {
+      const line = activeNode.getBoundingClientRect();
+      const box = scroller.getBoundingClientRect();
+      scroller.scrollTop += (line.top - box.top) - (box.height - line.height) / 2;
+    }
   }
   publish({runId:run.runId,algorithm:run.algorithm,stepIndex:state.stepIndex,step,total:state.total,playing:state.playing,sourceVersion:run.sourceVersion});
 }
@@ -312,6 +360,75 @@ async function start(event) {
 }
 $('run-form').addEventListener('submit',start);
 
+/* ---------------- 自定义代码：导出动画（逐帧对照源码与结构） ----------------
+ * 用户 2026-11-25：能不能把编译分析后的动画导出，用来核对"代码 ↔ 可视化"是否一致。
+ * 做法：把**页面里真正画出来的那一帧 DOM** 抓下来（不是另写渲染器），连源码一起塞进
+ * 一个自包含 HTML（样式内联），双击就能离线逐帧看。实现与断言在 features/custom-code/export-animation.js。
+ */
+async function exportCustomAnimation() {
+  if (!isCustom()) return;
+  if (!run || !Array.isArray(run.steps) || !run.steps.length) {
+    message('先点「编译并运行」：有步骤之后才有动画可导出。', true);
+    return;
+  }
+  const scene = viz?.el?.querySelector('[data-viz-scene]');
+  if (!scene) { message('可视化还没准备好，请重新运行一次再导出。', true); return; }
+  const button = $('export-animation');
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = '导出中…';
+  message('');
+  try {
+    const { steps: kept, dropped } = limitExportSteps(run.steps);
+    const restoreState = playback ? playback.getState() : null;
+    /* 「本步解释」在画布外面（图状运行就是这样），抓 innerHTML 抓不到它，
+       但"这一步写了哪条边 / 改了哪个顶点的值 / 游标到过谁"全写在那两行里 —— 读文字补进帧 */
+    const explainNode = viz?.el?.querySelector('[data-explain-host]');
+    const explainText = () => ({
+      caption: explainNode?.querySelector('.bsviz-caption')?.textContent ?? '',
+      status: explainNode?.querySelector('.bsviz-status')?.textContent ?? '',
+    });
+    const frames = [];
+    for (let index = 0; index < kept.length; index += 1) {
+      const step = kept[index];
+      /* 用同一套视图重画这一步，再抓它的 DOM —— 导出的帧就是页面上看到的那一帧 */
+      viz.setStep(step, { stepIndex: index });
+      frames.push({
+        index,
+        line: Number(step.lineId) || 0,
+        ...frameTextOf({ ...explainText(), step }),
+        html: scene.innerHTML,
+      });
+    }
+    if (restoreState) render({ ...restoreState, step: run.steps[restoreState.stepIndex] ?? run.steps[0] });
+    const { css, missing } = await collectExportCss();
+    const sourceLines = displaySourceLines(run);
+    const html = buildAnimationHTML({
+      title: $('workbench-heading').textContent || '自定义代码动画',
+      code: sourceLines.length ? sourceLines.map((line) => line.text).join('\n') : $('code-input').value,
+      steps: frames,
+      css,
+      meta: {
+        language: $('code-language').value,
+        degradedMode: run.degradedMode ?? 'full',
+        structure: run.structure,
+        style: run.style,
+        exportedAt: new Date().toLocaleString('zh-CN'),
+      },
+    });
+    const file = downloadHTML(exportFileName({ title: $('custom-sample').value || 'custom', language: $('code-language').value }), html);
+    message(`已导出 ${frames.length} 步动画（${file.filename}，约 ${Math.max(1, Math.round((file.size || html.length) / 1024))} KB）`
+      + (dropped ? `；超过 ${MAX_EXPORT_STEPS} 步的部分已截断（丢 ${dropped} 步）` : '')
+      + `。双击打开就能逐帧对照源码与结构${missing.length ? '（有 ' + missing.length + ' 个样式没抓到，画面可能略有差异）' : ''}。`);
+  } catch (error) {
+    message('导出失败：' + error.message, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+$('export-animation')?.addEventListener('click', () => { void exportCustomAnimation(); });
+
 /**
  * 整程序模式：把代码交给引擎（真编译 + 插桩），后端顺手折叠成 plus 的 layers[]，
  * 这里组装成**与 plus 示例同形**的 run，交给 createPlusView 渲染 —— 不改 Step v1 schema。
@@ -363,12 +480,8 @@ function configureAlgorithm() {
   $('run-form').classList.toggle('bfs-input', Boolean(graph || uf || c || g));
   $('code-panel').classList.toggle('graph-workspace', Boolean(graph || uf || c || g));
   $('code-panel').classList.toggle('floyd-workspace', selectedAlgorithm === 'floyd');
-  const sortTitles = { 
-    'bubble-sort': '冒泡排序', 'insertion-sort': '直接插入排序', 'binary-insertion-sort': '折半插入排序', 'shell-sort': '希尔排序', 
-    'selection-sort': '简单选择排序', 'quick-sort': '快速排序', 'heap-sort': '堆排序', 'merge-sort': '归并排序' 
-  };
-  $('workbench-footer-detail').textContent = g || c ? '状态表与源码随真实步骤同步' : uf ? '每个元素的父节点指向自己时，它就是根' : graph ? '图结构和步骤来自本次运行' : '数组下标从 0 开始';
-  $('visualization-panel').setAttribute('aria-label', g || c ? (g ?? c).title + ' 执行状态表' : uf ? '并查集执行状态表' : graph ? graph.name + ' 执行过程，可用左右方向键单步操作' : '数组动画，可用左右方向键单步操作');
+  const sortTitles = SORT_TITLES;   // 唯一来源：排序标题也只维护一处
+  $('visualization-panel').setAttribute('aria-label', usesTreeView(selectedAlgorithm) ? (g?.title ?? c?.title ?? (uf ? '并查集' : graph?.title) ?? '结构') + ' 结构视图，可用左右方向键单步操作' : g || c ? (g ?? c).title + ' 执行状态表' : uf ? '并查集执行状态表' : graph ? graph.name + ' 执行过程，可用左右方向键单步操作' : '数组动画，可用左右方向键单步操作');
   $('workbench-heading').textContent = (g?.title ?? c?.title ?? (uf ? '并查集' : graph?.title)) ?? search?.title ?? (custom ? '自定义代码' : sorting ? sortTitles[selectedAlgorithm] : '二分查找');
   $('source-file').textContent = g || c ? selectedAlgorithm.replaceAll('-', '_') + '.cpp' : uf ? 'union_find.cpp' : graph ? selectedAlgorithm.replace('-', '_') + '.cpp' : search?.file ?? (custom ? '用户源码' : sorting ? selectedAlgorithm.replaceAll('-', '_') + '.cpp' : 'binary_search.cpp');
   $('array-label').textContent = selectedAlgorithm === 'block-search' ? '分块数组' : custom || search ? '输入数组' : sorting ? '待排序数组' : '有序数组';
@@ -376,6 +489,7 @@ function configureAlgorithm() {
   $('arrInput').placeholder = search ? '例如：' + search.example : sorting || custom ? '例如：5, 1, 4, 2' : '例如：1, 3, 5, 7, 9';
   $('target-field').hidden = sorting || custom || Boolean(graph) || uf || Boolean(c || g);
   $('custom-code-fields').hidden = !custom;
+  $('export-animation').hidden = !custom;
   $('run-form').classList.toggle('sorting-input', sorting || custom);
   $('input-help').textContent = custom ? '本机 Windows 编译运行。最多 24 个 32 位整数，逗号分隔；留空为空数组。'
     : sorting ? '最多 24 个安全整数，逗号分隔；留空为空数组。允许负数和重复值。' : search?.help ?? binaryHelp;

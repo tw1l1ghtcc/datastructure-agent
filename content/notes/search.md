@@ -111,6 +111,8 @@ int SequentialSentinel(SearchRecord a[], int n, int key) {
 
 升序表遇到第一个比目标大的关键字即可失败，不必继续扫描。
 
+**在工作台运行这段代码**：[有序表的提前失败](#workbench?algorithm=linear-search)——遇到第一个更大的关键字就停，不必扫完整个表。
+
 ```cpp
 int OrderedSequentialSearch(const SearchRecord a[], int n, int key) {
     if (n < 0 || (n > 0 && a == NULL)) { return -1; }
@@ -137,6 +139,8 @@ $$
 
 折半查找要求能高效随机访问，并且记录按比较关系有序；顺序存储升序表是典型场景。普通链表即使有序，找中点也要走链，不能直接获得数组版 O(log n) 的访问代价。
 
+**在工作台运行这段代码**：[折半查找（闭区间）](#workbench?algorithm=binary-search)——low/high 都还是候选，mid 取中，每比一次区间折半。
+
 ```cpp
 // 升序数组；重复关键字时返回某一个匹配位置。
 int BinarySearch(const SearchRecord a[], int n, int key) {
@@ -157,6 +161,8 @@ int BinarySearch(const SearchRecord a[], int n, int key) {
 当前候选为闭区间 [low,high]，失配后 mid 已排除，所以更新必须 ±1；否则可能死循环。`low+(high-low)/2` 避免 low+high 溢出。
 
 #### 首个匹配、下界与插入位置
+
+**在工作台运行这段代码**：[首个匹配与插入位置](#workbench?algorithm=binary-search)——下界写法：第一个 ≥target 的位置就是插入位置。
 
 ```cpp
 // 返回第一个 key>=target 的位置，无则返回 n；区间为 [low,high)。
@@ -211,6 +217,8 @@ $$
 例：数据 `[7,2,5 | 15,10,12 | 23,19,20]`，块最大值 `[7,15,23]`。找 12 定位第二块，扫描 15、10、12；找 8 也定位第二块，但扫描后失败。
 
 #### 建立索引与分块查找函数
+
+**在工作台运行这段代码**：[分块查找](#workbench?algorithm=block-search)——先比索引定块、再在块内顺序查；块内可以无序，块间必须有序。
 
 ```cpp
 typedef struct {
@@ -296,6 +304,8 @@ $$
 
 #### BST的查找、插入与修改数据
 
+**在工作台运行这段代码**：[二叉排序树的查找与插入](#workbench?algorithm=binary-search-tree)——小往左、大往右，落到空位就是插入点；比较路径就是查找路径。
+
 ```cpp
 typedef struct BSTNode {
     SearchRecord record;
@@ -342,6 +352,8 @@ bool BSTUpdateValue(BSTree T, int key, int value) {
 1. 叶：摘掉并释放。
 2. 一个孩子：让双亲直接连接该孩子。
 3. 两个孩子：用中序前驱或后继替换记录，再删除前驱/后继原位置；它至多有一个孩子。
+
+**在工作台运行这段代码**：[BST 删除的三种结构情况](#workbench?algorithm=custom-array&sample=ch7-bst-delete)——叶子直接摘、单孩子顶替、双孩子用中序后继覆盖再删后继（主界面的二叉排序树只演示查找与插入，删除这一段用这个样例跑）。
 
 ```cpp
 bool BSTDelete(BSTree *root, int key) {
@@ -421,6 +433,8 @@ $$
 
 #### AVL的高度维护、旋转与统一再平衡
 
+**在工作台运行这段代码**：[AVL 的四种旋转](#workbench?algorithm=avl-tree)——LL / RR 单旋，LR / RL 先转孩子再转自己。
+
 ```cpp
 typedef struct AVLNode {
     SearchRecord record;
@@ -479,6 +493,8 @@ AVLTree AVLRebalance(AVLTree p) {
 
 #### AVL查找、插入与数据修改
 
+**在工作台运行这段代码**：[AVL 的查找、插入与改值](#workbench?algorithm=avl-tree)——插入后沿返回路径更新高度，再按平衡因子决定要不要转。
+
 ```cpp
 AVLTree AVLFind(AVLTree T, int key) {
     while (T != NULL && T->record.key != key) {
@@ -520,6 +536,8 @@ bool AVLUpdateValue(AVLTree T, int key, int value) {
 插入先按 BST 定位，再沿路径回溯更新和旋转；一次插入最多需要一次单旋或一次双旋，但可能沿路径更新很多结点。
 
 #### AVL删除与向上继续平衡
+
+**在工作台运行这段代码**：[AVL 删除与向上继续平衡](#workbench?algorithm=custom-array&sample=ch7-avl)——删完还要一层层平衡回去；工作台的 AVL 只演示插查，这段用样例里的四种旋转 + 删除再平衡来看。
 
 ```cpp
 AVLTree AVLDeleteRec(AVLTree T, int key, bool *deleted) {
@@ -589,6 +607,8 @@ AVL 查找、插入、删除最坏 O(log n)；递归更新 O(log n) 栈。改 ke
 
 #### 红黑树的哨兵、查找与旋转
 
+**在工作台运行这段代码**：[红黑树的哨兵、查找与旋转](#workbench?algorithm=red-black-tree)——用 T.nil 当所有叶子的孩子，旋转与二叉树同一套。
+
 ```cpp
 enum { RB_BLACK = 0, RB_RED = 1 };
 
@@ -653,6 +673,8 @@ nil 放在 RBTree 对象内部，其地址是所有空链接的目标；**不可
 | 黑，直线 | 父黑、祖父红，再旋祖父 |
 
 左右对称，最后根强制黑。
+
+**在工作台运行这段代码**：[插入修复：红叔与黑叔](#workbench?algorithm=red-black-tree)——红叔只染色往上走，黑叔才旋转；最后根强制黑。
 
 ```cpp
 void RBInsertFix(RBTree *T, RBNode *z) {
@@ -868,6 +890,8 @@ $$\lceil\log_m(n+1)\rceil\le h\le\left\lfloor\log_c\frac{n+1}{2}\right\rfloor+1$
 
 以下代码与本章 `SearchRecord` 定义配合。所有公开函数要求传入合法、已初始化的树，`BTree T = NULL;` 表示空树。
 
+**在工作台运行这段代码**：[B 树的查找](#workbench?algorithm=b-tree)——结点内先找合适的关键字区间，再下降到这个区间的孩子。
+
 ```cpp
 enum {
     BT_MIN_DEGREE = 2,
@@ -936,6 +960,8 @@ bool BSplitChild(BNode *parent, int i) {
 ```
 
 #### B树插入、数据修改与分配失败
+
+**在工作台运行这段代码**：[B 树的插入与分裂](#workbench?algorithm=b-tree)——先在叶子插入，满了从中间顶上去，必要时长高一层。
 
 ```cpp
 // p 未满，r.key 在整棵树中不存在。
@@ -1191,6 +1217,8 @@ void ClearBTree(BTree *T) {
 
 这是**批量建立 O(n)**，不是逐条动态插入。7.4.2 的重点是 B+ 树基本概念、查找路径和范围访问，动态分裂/合并规则在上一小节列出，不将重建冒称 O(log n) 的动态更新。
 
+**在工作台运行这段代码**：[B+ 树的批量建立](#workbench?algorithm=b-plus-tree)——按关键字顺序批量填叶子再串起来，是 O(n) 重建，不是逐条动态插入。
+
 ```cpp
 enum { BP_ORDER = 5 };
 
@@ -1273,6 +1301,8 @@ bool BuildBPlusSorted(BPTree *T, const SearchRecord a[], int n) {
 该实现辅助指针数组 O(n)，本例有明确上限；分配失败按 `owned` 数组逐个释放结点本体，不再沿孩子递归释放，避免重复释放。非根结点的容量条件来自均匀分组，不是把末尾余数随便单独放一结点。
 
 #### B+树的单值查找、范围查找与数据修改
+
+**在工作台运行这段代码**：[B+ 树的单值查找与范围查找](#workbench?algorithm=b-plus-tree)——单值查到叶子才算命中，范围查找顺着叶子链往右扫。
 
 ```cpp
 BPNode *BPlusLowerLeaf(BPTree T, int key) {
@@ -1379,6 +1409,8 @@ void ClearBPlusTree(BPTree *T) {
 
 C/C++ 的负数 `%` 结果可能为负，不能直接当数组下标。下面把余数规范到 0～10；避免用 `abs(key)`，因为最小负整数取绝对值可能溢出。
 
+**在工作台运行这段代码**：[散列函数与负关键字取模](#workbench?algorithm=hash-linear-probing)——把余数规范到 0～M−1，负数不能直接当下标。
+
 ```cpp
 enum { HASH_CAPACITY = 11 };
 
@@ -1421,6 +1453,8 @@ int KeyHash(int key) {
 
 本版整数取值不限，不用特殊 key（如 −1）代表空槽。每次最多探测 M 个槽，避免满表时无限循环。
 
+**在工作台运行这段代码**：[线性探测的三态与查找](#workbench?algorithm=hash-linear-probing)——空 / 占用 / 已删三态：查找碰到"空"才失败，"已删"要继续探。
+
 ```cpp
 enum { SLOT_EMPTY = 0, SLOT_USED = 1, SLOT_DELETED = 2 };
 
@@ -1461,6 +1495,8 @@ int OpenHashFind(const OpenHash *H, int key, int *probes) {
 这里 `probes` 统计探测槽次数，不是只统计与有效 key 比较的次数；本章开放定址 ASL 也采用该口径。若题目明确另有定义，按题设调整。
 
 #### 线性探测的插入、删除与数据修改
+
+**在工作台运行这段代码**：[线性探测的插入与删除](#workbench?algorithm=hash-linear-probing)——删除只打标记不真清空；装填因子决定了探测长度。
 
 ```cpp
 bool OpenHashInsert(OpenHash *H, SearchRecord r) {
@@ -1525,6 +1561,8 @@ void RebuildOpenHash(OpenHash *H) {
 
 链地址法又称拉链法：同义词链接到同一个桶，桶数组存链表首指针。链表不要求有序；下面采用头插。访问桶数组不算关键字比较，`comparisons` 只统计实际链结点 key 的比较。
 
+**在工作台运行这段代码**：[链地址法的表示与查找](#workbench?algorithm=hash-chaining)——同义词挂在同一个桶里，查找只扫这一条链。
+
 ```cpp
 typedef struct HashNode {
     SearchRecord record;
@@ -1554,6 +1592,8 @@ HashNode *ChainHashFind(const ChainHash *H, int key, int *comparisons) {
 ```
 
 #### 链地址法的插入、删除、修改与清空
+
+**在工作台运行这段代码**：[链地址法的插入、删除与清空](#workbench?algorithm=hash-chaining)——头插 O(1)，删除要先找前驱；清空逐个释放链结点。
 
 ```cpp
 bool ChainHashInsert(ChainHash *H, SearchRecord r) {

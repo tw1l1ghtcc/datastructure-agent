@@ -48,6 +48,7 @@ export function createAgentChat(container, { embedded = false, onBeforeSend = ()
       : context?.algorithm === 'binary-tree-level-order' ? '为什么这个节点先出队？'
       : g ? g.prompt
       : context?.algorithm === 'union-find' ? '为什么这一步要修改父节点？'
+      : context?.algorithm === 'custom-array' ? '这一步的指针指到哪儿了？'
       : context?.algorithm === 'linear-search' ? '目前比较到哪个元素了？'
       : context?.algorithm === 'block-search' ? '为什么选中这一块？'
       : context?.algorithm === 'bfs' ? '这一步为什么这样更新队列？'

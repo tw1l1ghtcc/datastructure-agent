@@ -248,6 +248,7 @@ enum { MAX_TREE_NODES = 511 };
 <h4 id="tree-2" tabindex="-1">5.2.2 二叉树的存储结构</h4>
 <h5>顺序存储与位置空洞</h5>
 <p>以同高满二叉树的位置编号放入数组；对任意二叉树可以保留空位，从而维持双亲与左右孩子的编号关系。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-sqtree-index">顺序存储的位置编号</a>——2i 与 2i+1 定双亲孩子，used 区分空位与空字符。</p>
 <pre><code class="language-cpp">typedef struct {
     char data[MAX_TREE_NODES + 1];
     bool used[MAX_TREE_NODES + 1];
@@ -297,6 +298,7 @@ void SeqDeleteSubtree(SeqBiTree *T, int i) {
 <p>used 区分“没有结点”和“结点值恰好为某字符”，不依赖特殊字符作为空位。完全二叉树使用前 n 个位置，空间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>；右斜树高 h 时最深位置为 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>h</mi></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2^h-1</annotation></semantics></math></span>，即使只有 h 个结点也可能要求指数级位置范围。</p>
 <p><strong>易错点：</strong> 一般二叉树若把空位删掉后紧凑排列，就不能继续使用 2i、2i+1 查孩子；数组顺序存放也不能自动说明它是完全二叉树。</p>
 <h5>二叉链表与三叉链表</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-bilink-build">二叉链表与三叉链表</a>——建树、按值查找、改值、插叶与删子树，一步步看结点怎么连。</p>
 <pre><code class="language-cpp">typedef struct BiNode {
     char data;
     struct BiNode *lchild;
@@ -330,6 +332,7 @@ typedef struct TriNode {
 <p>二叉链表按实际结点申请空间，找左右孩子方便；只有根指针和孩子指针时，从任意结点找双亲通常要从根查找。三叉链表增加 parent 指针，方便向上走，但创建、插删、镜像时要维护双亲关系。</p>
 <p>两者均不能由“结点值”自动得到结点位置；一般二叉树查找值仍需要遍历。</p>
 <h5>普通二叉树的查找、修改与插删</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-bilink-build">查找与插删</a>——只在空孩子位置插叶，删子树后原子树里的指针全部失效。</p>
 <pre><code class="language-cpp">// 先序找到第一个值为 value 的结点，允许值重复。
 BiTree FindBiNode(BiTree T, char value) {
     if (T == NULL || T-&gt;data == value) { return T; }
@@ -406,6 +409,7 @@ bool DeleteBiChildSubtree(BiTree parent, bool leftSide) {
 </tbody></table>
 <p><strong>易错点：</strong> 先序不是“先沿左边到底后任意处理其他结点”；每个子树都必须遵守同一递归规则。普通二叉树的中序结果不保证有序。</p>
 <h5>递归遍历函数</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=binary-tree-preorder">前序遍历</a>——先访问根，再递归左右；<a class="secondary page-link" href="#workbench?algorithm=binary-tree-inorder">中序遍历</a>——左子树全部访问完才轮到根；<a class="secondary page-link" href="#workbench?algorithm=binary-tree-postorder">后序遍历</a>——左右都返回后才访问根。</p>
 <pre><code class="language-cpp">void VisitBiNode(BiTree p) {
     printf(&quot;%c&quot;, p-&gt;data);
 }
@@ -433,6 +437,7 @@ void PostOrder(BiTree T) {
 </code></pre>
 <p>访问每个实际结点一次，时间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>；递归栈 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(h)</annotation></semantics></math></span>，平衡形态约 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>log</mi><mo>⁡</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(\log n)</annotation></semantics></math></span>，斜树最坏 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>。不能把递归调用栈遗漏而写成辅助空间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span>。</p>
 <h5>非递归遍历的栈与队列工具</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-iterative-traverse">非递归遍历的显式栈</a>——栈里放的下标就是还没访问的祖先。</p>
 <pre><code class="language-cpp">typedef struct {
     BiTree data[MAX_TREE_NODES];
     int top; // 已存数量，也是下一个入栈下标。
@@ -487,6 +492,7 @@ BiTree DequeueBi(BiQueue *Q) {
 </code></pre>
 <p>只把非空结点放入这组工具；通过 top、count 判断空。队列使用 count 区分满与空，不牺牲一个数组单元。</p>
 <h5>非递归先序与中序遍历</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-iterative-traverse">非递归先序与中序</a>——先序出栈即访问，中序一路向左压到底再弹。</p>
 <pre><code class="language-cpp">bool PreOrderIter(BiTree T) {
     BiStack S;
     InitBiStack(&amp;S);
@@ -524,6 +530,7 @@ bool InOrderIter(BiTree T) {
 </code></pre>
 <p>先序访问后把后续子树保存起来；中序在第一次到达结点时暂不访问，先入栈等左子树完成。两者时间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>，所需栈容量最坏按高度为 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(h)</annotation></semantics></math></span>；具体实现的局部数组固定预留 MAX_TREE_NODES 个单元。</p>
 <h5>单栈非递归后序遍历</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-iterative-traverse">单栈非递归后序</a>——记一个 last，左右都走完才输出根。</p>
 <pre><code class="language-cpp">bool PostOrderIter(BiTree T) {
     BiStack S;
     InitBiStack(&amp;S);
@@ -549,6 +556,7 @@ bool InOrderIter(BiTree T) {
 <p>只有“右子树为空”或“右子树的根刚作为最后访问结点”时，才能访问栈顶根。后序访问完右子树时，它的根最后访问，因此 lastVisited 可判定其已经完成。</p>
 <p><strong>易错点：</strong> lastVisited 保存结点地址，不能只保存值；不同结点可能同值。不能在右子树处理前弹出根而丢失返回位置。时间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>，所需栈 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(h)</annotation></semantics></math></span>。</p>
 <h5>层序遍历与逐层统计</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=binary-tree-level-order">层序遍历</a>——队列里同时存同一层的结点。</p>
 <pre><code class="language-cpp">bool LevelOrder(BiTree T) {
     BiQueue Q;
     InitBiQueue(&amp;Q);
@@ -592,6 +600,7 @@ bool GetTreeWidth(BiTree T, int *width) {
 <p>进入每轮先固定当前层数量，再只取这些结点，之后新入队的是下一层。本例各层数量 1、2、3，宽度为 3。</p>
 <p>层序时间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>，所需队列空间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(w)</annotation></semantics></math></span>，w 为最大层宽；处理中队列可能同时保存两层的部分结点，但数量上界仍是层宽的常数倍，最坏 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>。固定数组的实际预分配空间仍按容量计算。</p>
 <h5>求高、计数、镜像与结构比较</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-tree-stats">求高与计数</a>——高度是左右子树高度取较大值加一；<a class="secondary page-link" href="#workbench?algorithm=binary-tree-mirror">二叉树镜像</a>——交换左右孩子的每一步。</p>
 <pre><code class="language-cpp">int BiHeight(BiTree T) {
     if (T == NULL) { return 0; }
     int left = BiHeight(T-&gt;lchild);
@@ -635,6 +644,7 @@ bool SameBiTree(BiTree A, BiTree B) {
 <p>都按子树分解；求高、计数、镜像为 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span> 时间、<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(h)</annotation></semantics></math></span> 递归空间。SameBiTree 可能提前返回，完整相同情况下访问所有对应结点。</p>
 <p>本例 n=6、高 3、叶 3、度为 2 的结点 2，验证 <code>3=2+1</code>。只比较遍历序列可能不能判断结构相同，SameBiTree 同时比较空位、左右位置和结点值。</p>
 <h5>完全二叉树的层序判定函数</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-complete-check">完全二叉树的层序判定</a>——见过空位之后又出现真结点，就不是完全二叉树。</p>
 <pre><code class="language-cpp">// 返回值表示执行是否成功；isComplete 单独输出判断结果。
 bool CheckComplete(BiTree T, bool *isComplete) {
     if (isComplete == NULL) { return false; }
@@ -663,6 +673,7 @@ bool CheckComplete(BiTree T, bool *isComplete) {
 </code></pre>
 <p>按左右顺序检查每个孩子位置，出现第一个空孩子位置后，只要再见到非空孩子，就不完全。本例 C 无左孩子却有右孩子 F，因此不完全。时间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>，所需队列 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(w)</annotation></semantics></math></span>。</p>
 <h5>祖先路径与最近公共祖先</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-lca">祖先路径与最近公共祖先</a>——两条路径从根往下比，最后一个相同的下标就是答案。</p>
 <pre><code class="language-cpp">// path 从根起记录结点地址，调用前 *length=0；容量至少为树高。
 bool FindBiPath(BiTree T, BiTree target, BiTree path[],
                 int capacity, int *length) {
@@ -699,6 +710,7 @@ BiTree LowestCommonAncestor(BiTree T, BiTree a, BiTree b) {
 <h5>带空标记的先序序列建树</h5>
 <p>仅给先序序列不能唯一恢复一般二叉树；加入空子树标记就可以。约定 <code>#</code> 不作为真实结点值。</p>
 <p>本例的带空标记先序是 <code>ABD##E##C#F##</code>，含 n 个结点字符和 n+1 个空标记，共 2n+1 个标记。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-preorder-build">带空标记的先序建树</a>——读到空标记就退回，序列位置一路往后走。</p>
 <pre><code class="language-cpp">BiTree ReadPreMarked(const char seq[], int size, int *pos, bool *ok) {
     if (!*ok) { return NULL; }
     if (*pos &gt;= size) { *ok = false; return NULL; }
@@ -767,6 +779,7 @@ bool BuildPreMarked(const char seq[], int size, BiTree *out) {
 <p><strong>例：</strong> 先序 AB、后序 BA，对应 A 的左孩子为 B 或右孩子为 B。若额外保证每个非叶结点都有两个孩子，且标识唯一，先序与后序可以唯一重建，但这是增加结构限制后的结论。</p>
 <p>值重复时，根在中序中的位置可能不唯一；不能不加条件地说“两种遍历一定唯一”。</p>
 <h5>先序或后序加中序重建的函数</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=binary-tree-reconstruction">二叉树重建</a>——中序定左右子树的范围，前序或后序定根。</p>
 <pre><code class="language-cpp">// 一个 char 作为一个唯一标识；检查重复以及两组元素是否相同。
 bool ValidTraversalPair(const char a[], const char in[], int n) {
     bool sa[UCHAR_MAX + 1] = { false };
@@ -825,6 +838,7 @@ bool BuildWithIn(const char order[], const char in[], int n,
 <li>后序：<code>ab+c*</code>，对应后缀表达式。</li>
 <li>普通中序：<code>a+b*c</code>，<strong>丢失必要括号</strong>；还原原表达式要输出括号。</li>
 </ul>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/expression-dag">表达式与 DAG</a>——同一棵表达式树里相同的子表达式怎么被共享。</p>
 <pre><code class="language-cpp">// 前提：叶为单字符操作数，每个非叶都是二元运算符。
 void PrintInfixExpression(BiTree T) {
     if (T == NULL) { return; }
@@ -847,6 +861,7 @@ void PrintInfixExpression(BiTree T) {
 </ul>
 <p>同一棵树按先序、中序、后序线索化，所得线索不同；必须知道采用哪种顺序。</p>
 <p><strong>易错点：</strong> 不是每个结点都同时保存前驱和后继。某结点有真实左右孩子时，其两个指针都保留孩子，找遍历前驱或后继仍可能要沿子树或寻找双亲。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=threaded-binary-tree">二叉树线索化</a>——ltag / rtag 为 0 时指针是孩子，为 1 时是线索。</p>
 <pre><code class="language-cpp">enum { LINK_TAG = 0, THREAD_TAG = 1 };
 
 typedef struct TNode {
@@ -884,6 +899,7 @@ ThreadTree CopyToThreadNodes(BiTree T, bool *ok) {
 <p>普通 BiNode 与带 tag 的 TNode 是两种不同类型，不能强制转换后当作同一种结点操作。复制构造可保留原树；复制所需新结点空间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>。</p>
 <h5>三种线索化的统一访问动作</h5>
 <p>本页实现<strong>不带头结点</strong>的线索树；遍历首项的空左线索为 NULL，末项若有空右指针，则设右线索为 NULL。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=threaded-binary-tree">三种线索化的访问动作</a>——访问到结点时只改空的指针域，不动孩子。</p>
 <pre><code class="language-cpp">// pre 是当前遍历序列中刚刚访问的前一个结点。
 void ThreadVisit(ThreadTree p, ThreadTree *pre) {
     if (p-&gt;lchild == NULL) {
@@ -949,6 +965,7 @@ bool MakeThreadTree(BiTree T, int order, ThreadTree *out) {
 <p>先序在线索化当前结点后再递归，左空指针可能已经改为前驱；必须看 tag 才能递归。后序最后访问根，根若有真实右孩子就不能把该指针改为 NULL 或终止线索。</p>
 <p>线索化时间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>，递归空间 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(h)</annotation></semantics></math></span>；它利用的是原空指针，另增加标志字段，并没有消除线索化过程中使用的递归栈。</p>
 <h5>中序线索的前驱、后继与遍历</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=threaded-binary-tree">中序线索的前驱与后继</a>——有线索就顺线索走，没有才回到孩子。</p>
 <pre><code class="language-cpp">ThreadTree FirstInNode(ThreadTree T) {
     if (T == NULL) { return NULL; }
     while (T-&gt;ltag == LINK_TAG &amp;&amp; T-&gt;lchild != NULL) {
@@ -1021,6 +1038,7 @@ void ReverseInOrderThreaded(ThreadTree T) {
 <p>空树常规定 H 的两指针指向 H 自身；遍历要先判断空树，并以到达 H 为结束，不是以 NULL 为结束。具体 tag 设置以题目为准。</p>
 <p>本页函数是无头版本，不能直接传 H：否则把头当真实结点、循环不终止或访问错误。这张表只描述中序头结点，不应照搬去覆盖后序根的真实右孩子。</p>
 <h5>先序后继与后序前驱</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=threaded-binary-tree">先序后继与后序前驱</a>——先序后继先看有没有左孩子，和后序前驱对称。</p>
 <pre><code class="language-cpp">// 先序：有左孩子先走左，否则右指针就是孩子或后继线索。
 ThreadTree NextPreNode(ThreadTree p) {
     if (p == NULL) { return NULL; }
@@ -1135,6 +1153,7 @@ ThreadTree NextPostNode(ThreadTree root, ThreadTree p) {
 <h4>5.4.1 树的存储结构</h4>
 <h5>双亲表示法与查找方向</h5>
 <p>用数组保存结点，每个结点记录双亲的数组下标；根的 parent=-1。本组下标从 0 开始，不使用完全二叉树编号公式。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-parent-array">双亲表示法</a>——找双亲 O(1)，找孩子要把整个数组扫一遍。</p>
 <pre><code class="language-cpp">typedef struct {
     char data;
     int parent;
@@ -1193,6 +1212,7 @@ bool UpdatePTValue(PTree *T, int i, char value) {
 <p>森林也可用双亲表示，多个根的 parent=-1；此时需放宽新增根的限制，并另外保存或规定各树次序。</p>
 <h5>双亲数组删除子树与下标重映射</h5>
 <p>删除不能只把某个数组单元移走：所有子孙也要删除，剩余结点的双亲下标要更新。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch5-parent-array">删除子树与下标语义</a>——逐层把后代标成空位，别留指向已删结点的下标。</p>
 <pre><code class="language-cpp">bool DeletePTSubtree(PTree *T, int root) {
     if (T == NULL || root &lt; 0 || root &gt;= T-&gt;n) { return false; }
     bool removed[MAX_TREE_NODES] = { false };
@@ -1274,6 +1294,7 @@ void ClearChildTree(ChildTree *T) {
 <p>可以同时增加 parent 字段形成双亲孩子表示，兼顾上下两个方向。若给每个结点固定分配 m 个孩子指针，访问指定孩子方便，但会有闲置空间，且 m 不宜无限大。</p>
 <h5>孩子兄弟表示与基本操作</h5>
 <p>每个结点只保存第一个孩子和下一个兄弟：</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=tree-forest-conversion">孩子兄弟表示</a>——左指针是第一个孩子，右指针是下一个兄弟。</p>
 <pre><code class="language-cpp">typedef struct CSNode {
     char data;
     struct CSNode *firstchild;
@@ -1438,6 +1459,7 @@ CSTree FindCSNode(CSTree F, char value) {
 <p><strong>易错点：</strong> 森林树的数量是从二叉根开始的右链结点数，不是整棵二叉树里所有右孩子的个数。</p>
 <h5>转换的复制实现</h5>
 <p>孩子兄弟表示与二叉链表具有相同的两指针结构；概念转换可只改变解释，耗时 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span>。若像下面这样创建独立类型的新对象，则要复制全部结点，时间和新对象空间都为 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=tree-forest-conversion">树、森林与二叉树的转换</a>——左孩子右兄弟，转换与还原互为逆过程。</p>
 <pre><code class="language-cpp">BiTree CopyForestToBinary(CSTree F, bool *ok) {
     if (!*ok || F == NULL) { return NULL; }
     BiTree p = NewBiNode(F-&gt;data);
@@ -1521,6 +1543,7 @@ int CountForestRootsFromBinary(BiTree T) {
 <p>“孩子子树先处理，再访问根，再处理兄弟”正对应二叉左、根、右。</p>
 <p><strong>易错点：</strong> 原树后根不是转换后二叉后序。本例二叉后序为 EDCBGFA，与森林中序 DEBCAGF 不同。不要只因名字中有“后”就机械对应。</p>
 <h5>孩子兄弟表示的遍历与统计函数</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=tree-forest-traversal">树与森林的遍历</a>——先根遍历与对应二叉树的前序一致。</p>
 <pre><code class="language-cpp">void PreOrderForest(CSTree F) {
     for (CSTree p = F; p != NULL; p = p-&gt;nextsibling) {
         printf(&quot;%c&quot;, p-&gt;data);
@@ -1707,6 +1730,7 @@ int CSDegree(CSTree p) {
 <p><strong>单符号边界：</strong> n=1 时，数学上的树只有根叶，路径长 0，WPL=0。实际编码若采用空码字会丢失重复次数，本页约定单符号编码为 <code>0</code>；这时实际码长为 1，必须与数学 WPL 分开说明。</p>
 <h5>静态数组构造哈夫曼树的函数</h5>
 <p>用 1 基数组：1..n 是叶，n+1..2n-1 是内部结点；0 表示没有双亲或孩子。字符标识各不相同，本接口不把 <code>\0</code> 当成可编码符号。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=huffman-coding">哈夫曼树的构造</a>——每次挑两个权重最小的结点合并，WPL 一步步累加。</p>
 <pre><code class="language-cpp">enum { HUFF_LEAF_LIMIT = 128, HUFF_NODE_LIMIT = 255 };
 
 typedef struct {
@@ -1789,6 +1813,7 @@ bool HuffmanWPL(const Huffman *H, long long *out) {
 <h5>前缀编码与编码生成函数</h5>
 <p>前缀码要求任何一个符号的码字都不是另一码字的前缀。哈夫曼码把符号放在叶上，沿根到叶的 0/1 路径编码，所以满足这一条件。</p>
 <p>前缀码允许从左到右即时译码，不需要符号间的分隔符。“唯一可译”不应无条件与“前缀码”当成同义词；前缀性质是更强的方便条件。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=huffman-coding">哈夫曼编码</a>——左 0 右 1，从根到叶的路径就是码字。</p>
 <pre><code class="language-cpp">bool GetHuffmanCode(const Huffman *H, int leaf, char code[], int capacity) {
     if (H == NULL || code == NULL || leaf &lt; 1 || leaf &gt; H-&gt;leaves) {
         return false;
@@ -1826,6 +1851,7 @@ int FindHuffmanLeaf(const Huffman *H, char symbol) {
 <p>从叶向上得到的 0/1 次序是反的，输出前要反转。最长叶路径不超过 n-1 条边；代码保留足够的临时空间以及输出结束标记。</p>
 <h5>文本编码与按树译码的函数</h5>
 <p>本组把输入输出当 C 字符串，按单字节符号处理。文本中出现未登记符号、位串含非 0/1、译码停在内部结点或输出空间不足都返回 false，输出原值不变。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=huffman-coding">编码与译码</a>——编码查码表，译码顺着树往下走。</p>
 <pre><code class="language-cpp">bool EncodeHuffman(const Huffman *H, const char text[],
                     char bits[], int capacity) {
     if (H == NULL || H-&gt;leaves &lt; 1 || text == NULL || bits == NULL ||
@@ -1947,6 +1973,7 @@ int UnionBasic(UnionFind *U, int x, int y) {
 <h5>普通合并的退化与按大小合并</h5>
 <p>无优化时可能形成长链，单次 Find 最坏 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span>。按大小合并让小集合根挂到大集合根，限制深度增长。</p>
 <p>下面暂不压缩路径，以便单独看大小策略：</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=union-find">并查集的合并</a>——按大小合并，避免长链退化。</p>
 <pre><code class="language-cpp">int UnionBySizeOnly(UnionFind *U, int x, int y) {
     int rx = FindRootBasic(U, x);
     int ry = FindRootBasic(U, y);
@@ -1968,6 +1995,7 @@ int UnionBasic(UnionFind *U, int x, int y) {
 <p>按秩合并是另一种策略：秩可表示高度的上界，相等时合并才增加秩。<strong>集合大小与秩不是同一个数</strong>，路径压缩后秩也不应被当成实时树高。</p>
 <h5>两趟路径压缩与组合优化</h5>
 <p>路径压缩在 Find 时，把搜索路径上的所有非根结点直接连接到根；集合划分和根所记录的集合大小不改变。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=union-find">路径压缩</a>——查找时把路径上的结点直接挂到根。</p>
 <pre><code class="language-cpp">int FindRootCompress(UnionFind *U, int x) {
     if (U == NULL || x &lt; 0 || x &gt;= U-&gt;n) { return -1; }
     int root = x;
@@ -2100,6 +2128,7 @@ int SetCount(const UnionFind *U) {
 <p>普通并查集支持合并，不支持一般意义的拆分集合、删除一条联系后自动重算连通关系。直接删根或修改一个双亲不等价于这些操作。</p>
 <h5>连通分量、判环与应用函数</h5>
 <p>无向图中，初始每个顶点各成集合；逐条边合并两端，最后集合数就是连通分量数，包括孤立顶点。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=union-find">连通分量与判环</a>——合并成功才是一条新边，合并失败说明成环。</p>
 <pre><code class="language-cpp">// edges[k][0]、edges[k][1] 为边端点；编号 0..n-1。
 bool CountComponentsByUF(int n, const int edges[][2], int m, int *out) {
     if (m &lt; 0 || out == NULL || (m &gt; 0 &amp;&amp; edges == NULL)) { return false; }

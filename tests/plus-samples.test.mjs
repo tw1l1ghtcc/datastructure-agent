@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import {
@@ -6,10 +6,10 @@ import {
 } from '../frontend/src/features/visualization/ext/plus-bridge.js';
 import { createPlusSamples } from '../frontend/src/features/workbench/plus-samples.js';
 import { plusStepVariables } from '../frontend/src/features/workbench/step-vars.js';
-import { displaySourceLines } from '../frontend/src/features/workbench/display-source.js';
+import { displaySourceLines, codeLineOf } from '../frontend/src/features/workbench/display-source.js';
 
 // 「填入示例」的数据来源：每个示例自带的 samples[]。
-// 这份测试保证三件事，且对 54 个示例逐个验证，不做抽样：
+// 这份测试保证三件事，且对目录里所有示例逐个验证，不做抽样：
 //   1. 每个示例都有样例可填（没有样例 = 按钮点了没反应）；
 //   2. 样例 → 文本 → 样例 往返不变（编辑框里看到的就是真正会跑的输入）；
 //   3. 每份样例 × 每个变体都能跑出步骤（填进去的示例一定能出动画）。
@@ -18,7 +18,8 @@ const SAMPLES = [];
 for (const item of PLUS_CASES) SAMPLES.push({ id: item.id, title: item.title, samples: await plusSamples(item.id) });
 
 test('每个示例都有可填入的样例，且标签/文本非空', () => {
-  assert.equal(SAMPLES.length, 54);
+  assert.ok(SAMPLES.length > 0, '示例库目录为空');
+  assert.equal(SAMPLES.length, PLUS_CASES.length, '样例清单必须覆盖目录里的每一个示例');
   for (const { id, samples } of SAMPLES) {
     assert.ok(samples.length >= 1, id + ' 没有样例');
     for (const sample of samples) {
@@ -40,7 +41,7 @@ test('样例文本按原样例形状往返，编辑框内容就是会跑的输�
       checked++;
     }
   }
-  assert.ok(checked >= 200, '样例总数偏少：' + checked);
+  assert.ok(checked >= SAMPLES.length, '每个示例至少要有一份样例：' + checked + ' / ' + SAMPLES.length);
 });
 
 test('单字段样例写成紧凑文本，结构型样例写成合法 JSON', () => {
@@ -77,7 +78,7 @@ test('每份样例 × 每个变体都能跑出步骤', async () => {
       }
     }
   }
-  assert.ok(combos >= 500, '覆盖组合偏少：' + combos);
+  assert.ok(combos >= SAMPLES.length * 3, '覆盖组合偏少（每个示例至少 3 个变体组合）：' + combos);
 });
 
 test('非法文本给出中文提示，不静默跑错输入', () => {
@@ -120,8 +121,8 @@ test('attach 后自动填入第 1 份样例，read 读回的正是这份样例',
   for (const id of ['plus-sample', 'plus-variant', 'plus-input', 'plus-help']) dom.$(id);
   const ui = createPlusSamples({ $: dom.$, doc: dom.doc, onMessage: (text, error) => dom.messages.push({ text, error }) });
 
-  const samples = await plusSamples('plus:d/hash-linear-probing');
-  await ui.attach('plus:d/hash-linear-probing');
+  const samples = await plusSamples('plus:e/kth-from-end');
+  await ui.attach('plus:e/kth-from-end');
   assert.equal(ui.samples().length, samples.length);
   assert.equal(dom.$('plus-sample').children.length, samples.length);
   assert.equal(dom.$('plus-variant').children.length, 3);
@@ -145,7 +146,7 @@ test('attach 后自动填入第 1 份样例，read 读回的正是这份样例',
 test('编辑框改成紧凑写法也能读回（数组/文本），坏文本给中文提示', async () => {
   const dom = fakeDom();
   const ui = createPlusSamples({ $: dom.$, doc: dom.doc });
-  await ui.attach('plus:a/insertion-sort');
+  await ui.attach('plus:e/radix-sort');
   dom.$('plus-input').value = '7, 11, 13';
   assert.deepEqual(ui.read().input, { array: [7, 11, 13] });
   dom.$('plus-input').value = '{"array":[3,2,1]}';
@@ -163,16 +164,16 @@ test('编辑框改成紧凑写法也能读回（数组/文本），坏文本给�
 test('切走算法会作废未完成的载入，不会把上一个示例的样例填进来', async () => {
   const dom = fakeDom();
   const ui = createPlusSamples({ $: dom.$, doc: dom.doc });
-  const first = ui.attach('plus:b/dijkstra');
-  const second = ui.attach('plus:g/binary-search-tree');
+  const first = ui.attach('plus:e/counting-sort');
+  const second = ui.attach('plus:f/bracket-matching');
   const [a, b] = await Promise.all([first, second]);
   assert.deepEqual(a, [], '被作废的载入不应返回样例');
-  assert.ok(b.length >= 3);
-  assert.equal(ui.algorithm, 'plus:g/binary-search-tree');
-  assert.deepEqual(ui.current().input, (await plusSamples('plus:g/binary-search-tree'))[0].input);
+  assert.ok(b.length >= 1);
+  assert.equal(ui.algorithm, 'plus:f/bracket-matching');
+  assert.deepEqual(ui.current().input, (await plusSamples('plus:f/bracket-matching'))[0].input);
 });
 
-test('54 个示例逐个「attach → 填入 → read → 跑出步骤」全通', async () => {
+test('示例库每个示例逐个「attach → 填入 → read → 跑出步骤」全通', async () => {
   const dom = fakeDom();
   const ui = createPlusSamples({ $: dom.$, doc: dom.doc });
   let checked = 0;
@@ -185,7 +186,7 @@ test('54 个示例逐个「attach → 填入 → read → 跑出步骤」全通'
     assert.equal(run.plusId, item.id);
     checked++;
   }
-  assert.equal(checked, 54);
+  assert.equal(checked, PLUS_CASES.length);
 });
 
 test('index.html 里确实有这三个控件（接线不会指向不存在的元素）', async () => {
@@ -196,10 +197,10 @@ test('index.html 里确实有这三个控件（接线不会指向不存在的元
 });
 
 /* --------------------------------------------------------------------------
- * 变量面板：54 个示例的每一步都要能落到 4 格里，不能出现 undefined。
+ * 变量面板：示例库每个示例的每一步都要能落到 4 格里，不能出现 undefined。
  * （结构族的 step 只有 step.vars、没有 step.variables，面板必须两条路都认。）
  * ----------------------------------------------------------------------- */
-test('54 个示例的每一步都能填满变量面板，且不出现 undefined', async () => {
+test('示例库每个示例的每一步都能填满变量面板，且不出现 undefined', async () => {
   let steps = 0, structuralSteps = 0, arraySteps = 0, filledSteps = 0;
   for (const item of PLUS_CASES) {
     const samples = await plusSamples(item.id);
@@ -223,7 +224,7 @@ test('54 个示例的每一步都能填满变量面板，且不出现 undefined'
     // 个别 init/before 步骤变量全是 null（显示 "—" 是对的），但整个示例不能一格都填不上
     assert.ok(filledForItem > 0, item.id + ' 所有步骤的变量面板都是空的');
   }
-  assert.ok(steps > 1000, '覆盖步数偏少：' + steps);
+  assert.ok(steps >= PLUS_CASES.length * 20, '覆盖步数偏少：' + steps);
   assert.ok(filledSteps >= steps * 0.8, '变量面板大面积为空：' + filledSteps + '/' + steps);
   assert.ok(structuralSteps > 0 && arraySteps > 0, '两条变量来源都要覆盖到：结构 ' + structuralSteps + ' / 数组 ' + arraySteps);
 });
@@ -245,4 +246,35 @@ test('源码面板是真正的 C 代码（不是中文说明），且每一步�
     const missing = [...new Set(run.steps.map((step) => step.lineId))].filter((id) => !ids.has(id));
     assert.deepEqual(missing, [], item.id + ' 这些步骤的 lineId 在源码里找不到');
   }
+});
+
+/* ---------------- 「本步解释」里显示这一步执行的代码（用户 2026-11-29） ---------------- */
+
+test('codeLineOf：按 lineId 取那一步的源码行，三种 run（自定义代码/示例/普通算法）都对得上', () => {
+  /* 自定义代码：sourceLines 就是原样 C 代码 */
+  const custom = {
+    algorithm: 'custom-engine',
+    sourceLines: [
+      { lineId: '1', text: 'int main(void) {' },
+      { lineId: '2', text: '  p->lchild = NULL;' },
+    ],
+  };
+  assert.equal(codeLineOf(custom, { lineId: '2' }), '  p->lchild = NULL;');
+
+  /* 普通算法：sourceLines 会先剥注释；被剥空的行不该被"顺移"到别的行 */
+  const algo = {
+    algorithm: 'binary-search',
+    sourceLines: [
+      { lineId: '1', text: 'int BinarySearch(int a[], int n, int key) {' },
+      { lineId: '2', text: '// 只看这一段' },
+      { lineId: '3', text: 'int left = 0;' },
+    ],
+  };
+  assert.equal(codeLineOf(algo, { lineId: '3' }), 'int left = 0;');
+  assert.equal(codeLineOf(algo, { lineId: '2' }), '', '注释行剥空之后要如实返回空串');
+
+  /* 没有 lineId / 没有源码：返回空串（面板会把整行藏起来） */
+  assert.equal(codeLineOf(custom, {}), '');
+  assert.equal(codeLineOf({ sourceLines: [] }, { lineId: '9' }), '');
+  assert.equal(codeLineOf(null, { lineId: '1' }), '');
 });

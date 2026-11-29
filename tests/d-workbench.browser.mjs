@@ -41,15 +41,20 @@ try {
     assert.equal(run.steps.at(-1).event,'found',id);
     if(id==='avl-tree')assert.equal(run.steps.find(step=>step.event==='rotate').variables.root,20);
     await page.locator('#c-edit').waitFor();
-    const view=page.locator('.d-state-tables');
+    // 001 统一标准：AVL / 红黑树改走结构视图，四种哈希仍是状态表
+    const view=page.locator(tree ? '.treeviz' : '.d-state-tables');
     await view.waitFor();
     for(let step=1;step<run.steps.length;step++){
       await page.click('#nextBtn');
       assert.equal(await page.locator('#code-lines .active').getAttribute('data-line-id'),run.steps[step].lineId,id);
       assert.doesNotMatch(await view.innerText(),/undefined|NaN/);
     }
-    assert.match(await view.innerText(),/查询结果/);
-    assert.equal(await view.locator('[data-found="true"]').count(),1,id);
+    if(tree){
+      assert.ok(await page.locator('.treeviz [data-node-id]').count()>0,id+' 应画出树节点');
+    } else {
+      assert.match(await view.innerText(),/查询结果/);
+      assert.equal(await view.locator('[data-found="true"]').count(),1,id);
+    }
     if(!tree && id!=='hash-chaining') {
       const slots=await view.locator('table').first().locator('tbody tr').evaluateAll(rows=>rows.map(row=>row.cells[1].textContent));
       assert.deepEqual(slots,run.result.map(value=>value===null?'空':String(value)));

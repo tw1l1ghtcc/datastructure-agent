@@ -1,6 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import katex from 'katex';
 import { Marked } from 'marked';
+import { isWorkbenchAlgorithm } from '../frontend/src/features/workbench/workbench-algorithms.js';
+import { customSample } from '../frontend/src/features/custom-code/samples.js';
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -138,8 +140,20 @@ function renderChapter(markdown, sections) {
       html({ text }) { return escapeHTML(text); },
       link({ href, tokens }) {
         const label = this.parser.parseInline(tokens);
-        if (href !== '#catalog' && !/^https?:\/\//i.test(href)) return label;
-        return `<a href="${escapeHTML(href)}">${label}</a>`;
+        if (href === '#catalog' || /^https?:\/\//i.test(href)) return `<a href="${escapeHTML(href)}">${label}</a>`;
+        /* 笔记里可以直链到工作台：算法 id 与 ui.js 同一份白名单；
+           若带 &sample=，还必须是自定义代码里真实存在的样例。 */
+        const workbench = /^#workbench\?(.+)$/.exec(href);
+        if (workbench) {
+          const params = new URLSearchParams(workbench[1]);
+          const algorithm = params.get('algorithm');
+          const sample = params.get('sample');
+          const sampleOk = !sample || (algorithm === 'custom-array' && Boolean(customSample(sample)));
+          if (isWorkbenchAlgorithm(algorithm) && sampleOk) {
+            return `<a class="secondary page-link" href="${escapeHTML(href)}">${label}</a>`;
+          }
+        }
+        return label;
       }
     }
   });

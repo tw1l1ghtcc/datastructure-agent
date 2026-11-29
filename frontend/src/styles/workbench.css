@@ -1,12 +1,12 @@
 :root{font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:#202633;background:#f7f8fc;font-synthesis:none;line-height:1.6;--accent:#6650cf;--border:#e5e7f0;--muted:#737e93;--sidebar-width:210px;--lavender:#efebfd}
 *{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{border:1px solid transparent;background:var(--accent);color:#fff;padding:9px 16px;border-radius:7px;cursor:pointer;white-space:nowrap}button.secondary{background:#fff;color:#65728a;border-color:var(--border)}button:hover:not(:disabled){filter:brightness(.96)}button:disabled{cursor:not-allowed;opacity:.45}input,select,textarea{border:1px solid #dce1ee;border-radius:6px;background:#fff;color:#243049;padding:9px 11px;min-width:0;max-width:100%}input{width:100%}:focus-visible{outline:3px solid #b9aaf1;outline-offset:3px}a{color:var(--accent);text-decoration:none}h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.35;letter-spacing:-.5px}h2{font-size:16px}label{font-size:12px;display:flex;flex-direction:column;gap:6px}.muted{font-size:12px;color:var(--muted)}[hidden]{display:none!important}.sr-only,.viz-sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar-width);z-index:20;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--border);padding:26px 16px}.brand{display:flex;align-items:center;gap:12px;color:#202633;font-weight:650;white-space:nowrap}.brand img{width:34px;height:34px;flex-shrink:0}.brand small{display:block;font-size:8px;font-weight:400;color:var(--muted);letter-spacing:1px}.nav-caption{font-size:10px;color:#939caf;letter-spacing:1px;margin:42px 10px 12px}.sidebar nav{display:grid;gap:9px;margin-top:20px}.nav-item{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:8px;font-size:13px;background:transparent;color:#77839a;text-align:left;border:0}.nav-item.active{background:var(--lavender);color:var(--accent)}.nav-item:hover{background:#f6f4fe}.nav-icon{display:inline-grid;place-items:center;width:20px;height:20px;flex-shrink:0;font-size:21px;line-height:1}.sidebar-bottom{margin-top:auto;font-size:11px;color:var(--muted)}.sidebar-bottom p{padding:16px 10px}.sidebar-toggle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;border-color:var(--border);color:var(--muted);padding:6px}.sidebar-toggle [data-sidebar-arrow]{font-size:23px;line-height:25px}body[data-sidebar-collapsed="true"]{--sidebar-width:70px}body[data-sidebar-collapsed="true"] .nav-label{display:none}body[data-sidebar-collapsed="true"] .sidebar{padding:26px 13px}body[data-sidebar-collapsed="true"] .brand{justify-content:center}body[data-sidebar-collapsed="true"] .sidebar nav{margin-top:40px}body[data-sidebar-collapsed="true"] .nav-item{padding:12px;justify-content:center}.app-shell{margin-left:var(--sidebar-width)}.topbar{height:70px;border-bottom:1px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 26px;font-size:12px;color:var(--muted)}.topbar b{font-weight:500;color:#243049}.breadcrumb-separator{padding:0 14px;color:#c2c7d6}#service-status{font-size:11px;text-align:right;max-width:45%}main{max-width:1640px;margin:auto;padding:26px 26px 48px;scroll-margin-top:20px}.page-header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--accent);margin-bottom:8px}.subtitle{font-size:12px;color:var(--muted);margin-top:8px}.algorithm-tag{font-size:11px;border:1px solid var(--border);border-radius:6px;padding:5px 9px;background:#fff;color:var(--muted)}
-.input-panel{display:grid;grid-template-columns:minmax(180px,1fr) 85px auto;gap:9px 12px;padding:16px;border:1px solid var(--border);background:#fff;border-radius:10px;margin-bottom:18px}.input-panel input{font-size:12px;height:38px}.input-actions{display:flex;gap:9px;align-items:end}.input-actions button{font-size:12px;height:38px}#input-help,#msgBox{grid-column:1/-1;font-size:11px}#msgBox{color:#65728a}#msgBox:empty{display:none}#msgBox.error{color:#a92e35}.workspace{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:stretch}.panel{border:1px solid var(--border);background:#fff;border-radius:10px;min-width:0;padding:20px}.code-region{height:650px;display:flex;flex-direction:column;padding:0;overflow:hidden}.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 16px;border-bottom:1px solid var(--border)}.panel-heading h2{font-size:14px}.panel-heading h2>span{color:var(--accent);padding-right:5px}.panel-heading>span{font-size:10px}.source-file{font-size:10px;padding:13px 16px 5px;color:#79869e}.source-file:before{content:"";display:inline-block;width:5px;height:5px;border-radius:2px;background:var(--accent);margin-right:7px}.source-lines{flex:1;min-height:0;margin:0;padding:10px 12px 12px 42px;overflow:auto;font:12px/1.95 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.source-lines li{padding:3px 5px;min-height:26px;border-left:3px solid transparent;color:#354666}.source-lines li.active{background:var(--lavender);border-left-color:var(--accent);color:#533cb7;font-weight:600}.source-lines li::marker{color:#8998ac;font-size:10px}.variable-panel{border-top:1px solid var(--border);padding:13px}.variable-heading{display:flex;justify-content:space-between;align-items:center;font-size:10px;margin-bottom:10px;color:var(--muted)}.variable-heading h3{font-size:11px;font-weight:500;color:#243049}.variables{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}.variables div{min-width:0;background:#f7f8fc;border-radius:6px;padding:8px 6px}.variables dt{font:10px/1.6 Consolas,monospace;color:#79869b}.variables dd{margin:5px 0 0;font-weight:650;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.variables div:nth-child(3){background:var(--lavender)}.variables div:nth-child(3) dd{color:var(--accent)}.visualization-region{min-width:0}.workspace-footer{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10px;padding:12px 0 20px}.exercise-region{margin-top:10px;scroll-margin-top:20px}.exercise-region h2{margin-bottom:10px}#exercise-context{font-size:12px;color:var(--muted);margin-bottom:10px}#records-mount{scroll-margin-top:20px}
+.input-panel{display:grid;grid-template-columns:minmax(180px,1fr) 85px auto;gap:9px 12px;padding:16px;border:1px solid var(--border);background:#fff;border-radius:10px;margin-bottom:18px}.input-panel input{font-size:12px;height:38px}.input-actions{display:flex;gap:9px;align-items:end}.input-actions button{font-size:12px;height:38px}#input-help,#msgBox{grid-column:1/-1;font-size:11px}#msgBox{color:#65728a}#msgBox:empty{display:none}#msgBox.error{color:#a92e35}.workspace{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:stretch}.panel{border:1px solid var(--border);background:#fff;border-radius:10px;min-width:0;padding:20px}.code-region{height:650px;display:flex;flex-direction:column;padding:0;overflow:hidden}.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 16px;border-bottom:1px solid var(--border)}.panel-heading h2{font-size:14px}.panel-heading h2>span{color:var(--accent);padding-right:5px}.panel-heading>span{font-size:10px}.source-file{font-size:10px;padding:13px 16px 5px;color:#79869e}.source-file:before{content:"";display:inline-block;width:5px;height:5px;border-radius:2px;background:var(--accent);margin-right:7px}.source-lines{flex:1;min-height:0;margin:0;padding:10px 12px 12px 42px;overflow:auto;font:12px/1.95 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.source-lines li{padding:3px 5px;min-height:26px;border-left:3px solid transparent;color:#354666}.source-lines li.active{background:var(--lavender);border-left-color:var(--accent);color:#533cb7;font-weight:600}.source-lines li::marker{color:#8998ac;font-size:10px}.variable-panel{border-top:1px solid var(--border);padding:13px}.variable-heading{display:flex;justify-content:space-between;align-items:center;font-size:10px;margin-bottom:10px;color:var(--muted)}.variable-heading h3{font-size:11px;font-weight:500;color:#243049}.variables{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}.variables div{min-width:0;background:#f7f8fc;border-radius:6px;padding:8px 6px}.variables dt{font:10px/1.6 Consolas,monospace;color:#79869b}.variables dd{margin:5px 0 0;font-weight:650;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.variables div:nth-child(3){background:var(--lavender)}.variables div:nth-child(3) dd{color:var(--accent)}.visualization-region{min-width:0}.exercise-region{margin-top:10px;scroll-margin-top:20px}.exercise-region h2{margin-bottom:10px}#exercise-context{font-size:12px;color:var(--muted);margin-bottom:10px}#records-mount{scroll-margin-top:20px}
 .tutor-ball{position:fixed;right:26px;bottom:24px;z-index:45;display:flex;align-items:center;gap:8px;border-radius:30px;box-shadow:0 8px 28px #6650cf40;padding:13px 19px;font-size:12px}.tutor-ball>span:first-child{font-size:22px;line-height:1}.tutor-window{position:fixed;right:26px;bottom:12px;width:380px;height:calc(100dvh - 24px);max-width:calc(100vw - 24px);z-index:44;display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #e1daef;border-radius:15px;box-shadow:0 12px 55px #33275926}.tutor-heading{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 14px;cursor:grab;touch-action:none;user-select:none;flex-shrink:0}.tutor-heading .eyebrow{font-size:9px;margin-bottom:4px}.tutor-heading h2{font-size:20px}.icon-button{width:30px;height:30px;padding:0;border:1px solid var(--border);background:#fff;color:var(--muted);font-size:22px}.tutor-view{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}.tutor-subtitle{font-size:12px;color:var(--muted);padding:14px 20px 0}.thought-card{background:var(--lavender);padding:12px;border-radius:8px;font-size:12px;margin:12px 20px 8px}.thought-card b{font-weight:600;font-size:11px}.thought-card p{margin-top:5px}.tutor-practice{font-size:12px;padding:12px 20px;border-top:1px solid var(--border)}.chat-container.embedded{flex:1;min-height:330px;height:auto;max-width:none;width:100%;border:0;margin:0}.embedded .chat-header{padding:7px 20px;border:0;background:#fff}.embedded .chat-header h2,.embedded .back-link,.embedded .context-row{display:none}.embedded .chat-header .badge{font-size:10px;padding:2px 6px}.embedded .current-step-label{font-size:11px;padding:5px 20px;background:#fff;color:var(--accent);border:0}.embedded .chat-messages{flex:1;min-height:90px;padding:12px 20px;gap:10px}.embedded .message{max-width:96%;font-size:12px;padding:9px 11px;overflow-wrap:anywhere}.embedded .message.user{background:var(--accent)}.embedded .message.user .message-meta{color:#e6dfff}.embedded .message.assistant{background:#f5f3fc}.embedded .message-meta{font-size:10px;overflow-wrap:anywhere}.embedded .chat-input-area{padding:10px 16px 0;background:#fff;border-top-color:var(--border)}.embedded .input-row{gap:6px;align-items:end}.embedded .input-row label{min-width:0;width:100%;font-size:10px;color:var(--muted)}.embedded .input-row select{width:100%;font-size:11px;padding:6px}.embedded .input-row textarea{flex:1;min-width:0;width:100%;font-size:12px;resize:vertical;min-height:62px;max-height:130px;padding:8px}.embedded .input-row button{background:var(--accent);padding:8px 10px;font-size:12px}.embedded .usage-info{font-size:9px;color:#7b8191;background:#fff;border:0;padding:4px 16px 8px;overflow-wrap:anywhere}#knowledge-status{font-size:12px;color:var(--muted)}
 @media(max-width:1100px){.workspace{grid-template-columns:290px minmax(0,1fr)}.topbar{padding:0 20px}main{padding:24px 20px}.source-lines{font-size:11px}}
 @media(max-width:900px){body{--sidebar-width:70px}.sidebar .nav-label{display:none}.sidebar{padding:26px 13px}.sidebar .brand{justify-content:center}.sidebar nav{margin-top:40px}.sidebar .nav-item{padding:12px;justify-content:center}body[data-sidebar-collapsed="false"] .sidebar{width:210px;box-shadow:12px 0 30px #3327591a}body[data-sidebar-collapsed="false"] .sidebar .nav-label{display:initial}body[data-sidebar-collapsed="false"] .sidebar nav{margin-top:20px}body[data-sidebar-collapsed="false"] .sidebar .nav-item{justify-content:flex-start}.workspace{grid-template-columns:265px minmax(0,1fr)}.variables dd{font-size:13px}.variable-panel{padding:10px}}
 @media(max-width:760px){.workspace{grid-template-columns:minmax(0,1fr)}.code-region{height:500px}.visualization-region{grid-row:1}.source-lines{font-size:12px}.variables dd{font-size:15px}}
-@media(max-width:540px){.app-shell{margin-left:0}.sidebar{top:auto;bottom:12px;left:12px;width:auto!important;border:1px solid var(--border);border-radius:9px;padding:0!important;z-index:42}.sidebar .brand,.sidebar .nav-caption,.sidebar nav,.sidebar-bottom p{display:none!important}.sidebar-toggle{width:36px;height:36px;border:0}.sidebar-toggle .nav-label{display:none!important}body[data-sidebar-collapsed="false"] .sidebar{padding:12px!important;width:205px!important;bottom:55px}body[data-sidebar-collapsed="false"] .sidebar nav{display:grid!important;margin:0 0 12px}body[data-sidebar-collapsed="false"] .sidebar .nav-label{display:initial}.topbar{height:56px;padding:0 14px;font-size:10px;gap:10px}.breadcrumb-separator{padding:0 6px}#service-status{font-size:9px;max-width:44%}main{padding:22px 12px 76px}.page-header{gap:10px}.page-header h1{font-size:27px}.algorithm-tag{font-size:9px;max-width:105px}.input-panel{grid-template-columns:1fr 1fr;padding:12px;gap:10px}.array-field{grid-column:1/-1}.input-actions{justify-content:flex-end;align-self:end;flex-wrap:wrap;gap:6px}.input-actions button{padding:7px 9px;font-size:11px}#input-help{font-size:10px}.panel{padding:14px}.code-region{padding:0;height:500px}.workspace-footer{font-size:9px}.tutor-ball{right:14px;bottom:14px;padding:12px 16px}.tutor-window{right:12px;bottom:12px;width:380px;height:calc(100dvh - 24px)}.tutor-heading{padding:14px 18px 10px}.thought-card{margin-top:9px}.tutor-subtitle{padding-top:10px}.chat-container.embedded{min-height:310px}}
+@media(max-width:540px){.app-shell{margin-left:0}.sidebar{top:auto;bottom:12px;left:12px;width:auto!important;border:1px solid var(--border);border-radius:9px;padding:0!important;z-index:42}.sidebar .brand,.sidebar .nav-caption,.sidebar nav,.sidebar-bottom p{display:none!important}.sidebar-toggle{width:36px;height:36px;border:0}.sidebar-toggle .nav-label{display:none!important}body[data-sidebar-collapsed="false"] .sidebar{padding:12px!important;width:205px!important;bottom:55px}body[data-sidebar-collapsed="false"] .sidebar nav{display:grid!important;margin:0 0 12px}body[data-sidebar-collapsed="false"] .sidebar .nav-label{display:initial}.topbar{height:56px;padding:0 14px;font-size:10px;gap:10px}.breadcrumb-separator{padding:0 6px}#service-status{font-size:9px;max-width:44%}main{padding:22px 12px 76px}.page-header{gap:10px}.page-header h1{font-size:27px}.algorithm-tag{font-size:9px;max-width:105px}.input-panel{grid-template-columns:1fr 1fr;padding:12px;gap:10px}.array-field{grid-column:1/-1}.input-actions{justify-content:flex-end;align-self:end;flex-wrap:wrap;gap:6px}.input-actions button{padding:7px 9px;font-size:11px}#input-help{font-size:10px}.panel{padding:14px}.code-region{padding:0;height:500px}.tutor-ball{right:14px;bottom:14px;padding:12px 16px}.tutor-window{right:12px;bottom:12px;width:380px;height:calc(100dvh - 24px)}.tutor-heading{padding:14px 18px 10px}.thought-card{margin-top:9px}.tutor-subtitle{padding-top:10px}.chat-container.embedded{min-height:310px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation-duration:.001ms!important;transition-duration:.001ms!important}}
 /* Independent views share live modules, so switching pages preserves runs and drafts. */
 [data-page-view]{min-width:0}
@@ -24,8 +24,8 @@
 .note-content h3{font-size:21px;margin-top:2em;scroll-margin-top:20px}
 .note-content h4{font-size:17px;margin-top:1.6em}
 .note-content [id]{scroll-margin-top:20px}
-.note-content .page-link,.course-topics .course-note-link{color:var(--accent);background:var(--lavender)}
-.course-topics .course-note-link{padding:2px 8px;border-radius:5px;white-space:nowrap}
+.note-content .page-link{color:var(--accent);background:var(--lavender)}
+
 .note-content p,.note-content ul,.note-content ol{margin:.8em 0}
 .note-content blockquote{margin:1em 0;padding:4px 14px;border-left:3px solid var(--accent);background:var(--lavender)}
 .note-content table{display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;margin:1em 0}
@@ -52,18 +52,147 @@
 @media(prefers-reduced-motion:reduce){.sidebar nav.indicator-animated::before{transition:none}}
 
 /* Course map restored from the existing curriculum plan; only binary search is runnable. */
-.catalog-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:30px;padding:32px 36px;margin-bottom:28px;border-radius:14px;background:#6654bc;color:#fff}
-.catalog-hero .eyebrow{color:#e8dfff}.catalog-hero h2{font-size:25px;line-height:1.5}.catalog-hero p:not(.eyebrow){font-size:13px;color:#e5def8;margin:10px 0 20px}
-.catalog-entry{display:inline-block;background:#fff;color:#5942ac;padding:10px 16px;border-radius:7px;font-size:12px;font-weight:600}
-.catalog-array{display:flex;justify-content:center;gap:10px;padding:26px 0}.catalog-array>span{position:relative;display:grid;place-items:center;width:48px;height:58px;border:1px solid #b6a6ee;border-radius:8px;background:#ffffff15;font-size:23px}.catalog-array .mid{background:#fff;color:#6654bc}.catalog-array small{position:absolute;top:-26px;color:#fff;font-size:11px}
+.catalog-hero{
+  position:relative;display:block;padding:0;margin-bottom:28px;min-height:264px;
+  border-radius:14px;background:#6654bc;color:#fff;overflow:hidden;
+}
+/* ---------- 课程目录 hero：「算法条」（照 tem/01/bag01 - 副本 那个相片条） ----------
+ * 横向一条卡片：中间那张放大、两侧逐级缩小/变淡并轻微倾斜，最外侧被容器裁掉；
+ * 拖拽 / 滚轮 / ←→ 推条，空闲时自动往前走一格，点一下进那个算法。
+ * 纯 CSS + transform，不引 three.js。 */
+/* ---------- 课程目录 hero：「算法条」（立体感照 tem/01/bag01 - 副本 那个 three.js 相片条） ----------
+ * 参考物是一条**弧形相片带**：中间那张正对观众、最大最亮；两侧顺着弧线转开、往后退、变小变暗；
+ * 再往外的被容器裁掉。这里用同一套几何把它做成 CSS 3D：
+ *   · .hero-carousel 给 perspective（镜头距离）；
+ *   · .hero-carousel-track 保 preserve-3d，并整体 translateZ(-半径) 把弧顶推到镜头前；
+ *   · 每张卡 rotateY(d × 角) translateZ(半径) —— d 是"离中心几格"（JS 每帧给，拖拽时是小数）；
+ *   · 距离越远：opacity 越低、filter 越暗，和相片带里"近大远小、侧片发灰"一致。
+ * 不引 three.js，纯 CSS transform。 */
+.catalog-hero-carousel{position:absolute;inset:0;overflow:hidden}
+.hero-carousel{
+  --spot-w:248px;--spot-h:150px;--ring-r:1500px;--ring-step:12deg;
+  position:relative;width:100%;height:100%;min-height:264px;overflow:hidden;touch-action:pan-y;overscroll-behavior:contain;
+  perspective:1150px;perspective-origin:50% 50%;
+}
+.hero-carousel-track{
+  position:absolute;inset:0;transform-style:preserve-3d;
+  transform:translateZ(calc(-1 * var(--ring-r)));
+}
+.hero-carousel-item{
+  position:absolute;left:50%;top:50%;width:var(--spot-w);height:var(--spot-h);
+  margin-left:calc(var(--spot-w) / -2);margin-top:calc(var(--spot-h) / -2);
+  display:grid;align-content:center;justify-items:center;gap:4px;padding:10px 14px;
+  border:1px solid #ffffff2e;border-radius:14px;background:linear-gradient(180deg,#ffffff26,#ffffff0f);
+  color:#fff;font:inherit;text-align:center;cursor:pointer;backface-visibility:hidden;
+  /* 近大远小完全由 perspective + translateZ 的深度决定（不额外 scale，避免 abs()/min() 的兼容性问题） */
+  transform: rotateY(calc(var(--d,0) * var(--ring-step))) translateZ(var(--ring-r));
+  opacity:var(--opacity,1);filter:brightness(var(--dim,1));
+  transition:transform .52s cubic-bezier(.22,.8,.28,1),opacity .52s ease,filter .52s ease,
+    background-color .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.hero-carousel-item b{font-size:15px;font-weight:650;line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-carousel-item small{font-size:10px;color:#e2d9ff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-carousel-item[data-active="true"]{background:#fff;color:#5942ac;border-color:#fff;box-shadow:0 20px 44px #2b1d6a66;filter:none}
+.hero-carousel-item[data-active="true"] small{color:#7a68c9}
+.hero-carousel-item:hover,.hero-carousel-item:focus-visible{background:#fff;color:#5942ac;border-color:#fff;filter:none}
+.hero-carousel-item:hover small,.hero-carousel-item:focus-visible small{color:#7a68c9}
+.hero-carousel-item:focus-visible{outline:2px solid #fff;outline-offset:3px}
+/* 镜头近处的暗角，让"往两边退下去"更明显（参考图两侧压得更暗） */
+.hero-carousel::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,#6654bc 0%,#6654bc00 16%,#6654bc00 84%,#6654bc 100%);
+}
+/* 没有 3D 或要求减少动态效果：摊平成一行可点的胶囊，别把内容藏起来 */
+@supports not (transform-style: preserve-3d){
+  .hero-carousel{height:auto;perspective:none}
+  .hero-carousel-track{position:static;transform:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .hero-carousel-item{position:static;width:auto;height:auto;margin:0;padding:6px 12px;border-radius:999px;transform:none;opacity:1;filter:none}
+  .hero-carousel-item small{display:none}
+  .hero-carousel::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-carousel{height:auto;perspective:none}
+  .hero-carousel-track{position:static;transform:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .hero-carousel-item{position:static;width:auto;height:auto;margin:0;padding:6px 12px;border-radius:999px;transform:none;opacity:1;filter:none;transition:none}
+  .hero-carousel-item small{display:none}
+  .hero-carousel::after{display:none}
+}
 .catalog-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.catalog-section-heading h2{font-size:18px}.catalog-section-heading>span{font-size:11px;color:var(--muted)}
-.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
-.course-card{min-width:0;padding:22px;background:#fff;border:1px solid var(--border);border-radius:10px}.course-card.featured{border-color:#c7b8ee;background:#fcfbff}.course-number{font-size:10px;letter-spacing:2px;color:#969eb0}.course-card h2{font-size:18px;margin:10px 0 7px}.course-card>p{font-size:12px;color:var(--muted);min-height:38px}
-.course-card details{margin-top:14px;font-size:12px}.course-card summary{cursor:pointer;color:var(--accent)}.course-topics{list-style:none;margin:12px 0 0;padding:0}.course-topics li{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:12px}.course-topics li>span:first-child,.course-topics a{min-width:0;overflow-wrap:anywhere}.course-topics a{font-weight:600}
+/* ---------- 课程目录：八张卡片按「折叠条」拼接（参考 tem/01/bag01 的 accordion fold） ----------
+ * 八张卡并排成一条折叠条：相邻两张错开 4% 的斜边（clip-path）当"折痕"、右边距 -1px 让它们贴在一起，
+ * 靠左的压在上面（z-index 递减）。折叠态只露模块号 + 竖排章节名；鼠标移上去（或键盘聚焦、
+ * 或把这章的单元列表展开）就横向撑开、露出副标题与单元列表，并给出颜色提示。
+ * 颜色统一用同一套薰衣草/紫，不再给某一章单独配色。 */
+.catalog-grid{display:flex;align-items:stretch;gap:0;margin:22px 0 10px;isolation:isolate;min-height:var(--catalog-fold-min-h,420px)}
+.course-card{position:relative;flex:1 1 0;min-width:0;margin-right:-1px;padding:16px 16px 20px;display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;background-color:#fbfaff;color:var(--ink);border:0;border-radius:0;clip-path:polygon(0 0,100% 4%,100% 100%,0 96%);transition:flex .55s cubic-bezier(.2,.8,.2,1),background-color .22s ease,box-shadow .22s ease}
+/* 折痕的高光/阴影：一张统一的白色斜光 + 边缘一层淡紫，偶数张镜像一次 */
+.course-card::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff9,transparent 58%,#6650cf12)}
+.course-card:nth-child(even){clip-path:polygon(0 4%,100% 0,100% 96%,0 100%)}
+.course-card:nth-child(even)::before{background:linear-gradient(90deg,#6650cf12,transparent 42%,#fff9)}
+.course-card>*{position:relative;z-index:1}
+.course-card:nth-child(1){z-index:8}.course-card:nth-child(2){z-index:7}.course-card:nth-child(3){z-index:6}.course-card:nth-child(4){z-index:5}.course-card:nth-child(5){z-index:4}.course-card:nth-child(6){z-index:3}.course-card:nth-child(7){z-index:2}.course-card:nth-child(8){z-index:1}
+.course-card.featured{background-color:#fbfaff}
+.course-number{align-self:center;font-size:10px;letter-spacing:2px;color:#969eb0;transition:color .2s ease}
+/* 折叠态：章节名竖排并居中（中文竖排比旋转更好读），副标题与单元列表先藏着 —— 但**占位保留**，
+   这样折叠条整条高度在展开/收起时不变，鼠标扫过不会上下跳。 */
+.course-card h2{align-self:center;font-size:15px;line-height:1.3;margin:10px 0 0;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:3px}
+.course-card>p{font-size:12px;color:var(--muted);margin:8px 0 0;height:40px;overflow:hidden;opacity:0;transition:opacity .18s ease}
+/* 展开态：撑开 + 颜色提示（更深的薰衣草底 + 紫标题 + 内描边） */
+.course-card:hover,.course-card:focus-within,.course-card:has(details[open]){flex:3.6 1 0;background-color:#eee7ff;box-shadow:inset 0 0 0 1px #6650cf33}
+.course-card:hover>p,.course-card:focus-within>p,.course-card:has(details[open])>p{opacity:1}
+.course-card:hover h2,.course-card:focus-within h2,.course-card:has(details[open]) h2{align-self:flex-start;writing-mode:horizontal-tb;text-orientation:mixed;font-size:18px;letter-spacing:-.2px;margin:8px 0 6px;color:var(--accent)}
+.course-card:hover .course-number,.course-card:focus-within .course-number,.course-card:has(details[open]) .course-number{align-self:flex-start;color:#8478a0}
+/* 窄屏 / 触屏：退回原来的卡片网格（折叠条只在大屏且能 hover 时出现） */
+@media(hover:none),(max-width:1100px){
+  .catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;min-height:0}
+  .course-card{display:block;flex:none;margin-right:0;overflow:visible;padding:22px;background:#fff;border:1px solid var(--border);border-radius:10px;clip-path:none;box-shadow:none}
+  .course-card::before{display:none}
+  .course-card:hover,.course-card:focus-within,.course-card:has(details[open]){flex:none;background:#fff;box-shadow:none}
+  .course-card h2,.course-card:hover h2,.course-card:focus-within h2,.course-card:has(details[open]) h2{writing-mode:horizontal-tb;font-size:18px;letter-spacing:normal;margin:10px 0 7px;color:inherit}
+  .course-card>p,.course-card:hover>p,.course-card:focus-within>p,.course-card:has(details[open])>p{height:auto;opacity:1}
+  .course-card.featured{background:#fcfbff;border-color:#c7b8ee}
+}
+.course-card details{margin-top:12px;font-size:12px;interpolate-size:allow-keywords;opacity:0;transition:opacity .18s ease}
+/* 折叠态藏起来、展开态露出来（与上面的撑开条件保持一致）；窄屏/触屏一律露出 */
+.course-card:hover details,.course-card:focus-within details,.course-card:has(details[open]) details{opacity:1}
+@media(hover:none),(max-width:1100px){.course-card details{opacity:1}}
+/* 「查看 N 个知识单元」是卡片的展开控件（用户 2026-11-30：点击要动效，样子也要好看）：
+   做成浅紫小胶囊，自带的三角换成可以旋转的 CSS 三角，展开时转 90°，按下有轻微回弹。 */
+.course-card summary{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 10px;border-radius:999px;background:#f6f4fd;color:var(--accent);font-size:11px;font-weight:600;cursor:pointer;list-style:none;transition:background-color .18s ease,color .18s ease,transform .12s ease,box-shadow .18s ease}
+.course-card summary::-webkit-details-marker{display:none}
+.course-card summary::marker{content:''}
+.course-card summary::before{content:'';flex:none;width:0;height:0;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;border-left:6px solid currentColor;transform-origin:35% 50%;transition:transform .24s cubic-bezier(.34,1.28,.64,1)}
+.course-card details[open] summary::before{transform:rotate(90deg)}
+.course-card summary:hover{background:var(--lavender);box-shadow:inset 0 0 0 1px #6650cf26}
+.course-card summary:active{transform:scale(.97)}
+.course-card summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 展开动效：整块淡入下滑 + 逐条入场（前 8 条错开 26ms，再多就一起进） */
+.course-card details[open] .course-topics{animation:catalog-topics-in .26s cubic-bezier(.2,0,.2,1) both}
+.course-card details[open] .course-topics>li{animation:catalog-topic-in .24s ease-out both}
+.course-card details[open] .course-topics>li:nth-child(1){animation-delay:0s}
+.course-card details[open] .course-topics>li:nth-child(2){animation-delay:.026s}
+.course-card details[open] .course-topics>li:nth-child(3){animation-delay:.052s}
+.course-card details[open] .course-topics>li:nth-child(4){animation-delay:.078s}
+.course-card details[open] .course-topics>li:nth-child(5){animation-delay:.104s}
+.course-card details[open] .course-topics>li:nth-child(6){animation-delay:.13s}
+.course-card details[open] .course-topics>li:nth-child(7){animation-delay:.156s}
+.course-card details[open] .course-topics>li:nth-child(8){animation-delay:.182s}
+@keyframes catalog-topics-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes catalog-topic-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+/* 支持 ::details-content 的浏览器连高度一起过渡；不支持的浏览器就是"瞬时展开 + 上面的淡入"，功能不变 */
+.course-card details::details-content{block-size:0;overflow:hidden;transition:block-size .26s cubic-bezier(.2,0,.2,1),content-visibility .26s allow-discrete}
+.course-card details[open]::details-content{block-size:auto;content-visibility:visible}
+@media(prefers-reduced-motion:reduce){.course-card summary,.course-card summary::before,.course-card details[open] .course-topics,.course-card details[open] .course-topics>li,.course-card details::details-content{animation:none!important;transition:none!important}}
+.course-topics{list-style:none;margin:12px 0 0;padding:0}.course-topics li{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:12px}.course-topics li>span:first-child,.course-topics a{min-width:0;overflow-wrap:anywhere}.course-topics a{font-weight:600}
 .course-state{flex-shrink:0;font-size:10px;border-radius:4px;padding:2px 6px;white-space:nowrap}.course-state.planned{background:#f1f3f8;color:#8991a1}.course-state.available{background:#eaf6ef;color:#347653}
-.course-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--border);margin-top:18px;padding-top:14px;font-size:11px;color:var(--muted)}.course-footer a{font-weight:600}.catalog-note{margin-top:22px;padding:15px 18px;background:#f0f2f7;border-radius:8px;font-size:12px;color:var(--muted)}
-@media(max-width:1100px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-hero{grid-template-columns:minmax(0,1fr)}.catalog-array{display:none}}
-@media(max-width:680px){.catalog-grid{grid-template-columns:minmax(0,1fr)}.catalog-hero{padding:24px}.catalog-hero h2{font-size:21px}.catalog-section-heading{align-items:start;flex-direction:column}.course-card{padding:20px}.course-card>p{min-height:0}#catalog>.page-header{align-items:start;flex-direction:column}}
+/* 课程目录里的「读笔记」是真链接（用户 2026-11-30）：**默认一律绿色小胶囊**，
+   鼠标移上去或键盘聚焦时变成图里那种紫字浅紫底（原来只有「二分查找」那一行是紫色，现在统一）。 */
+.course-topics a.course-state{cursor:pointer;font-weight:400;text-decoration:none;padding:2px 8px;border-radius:5px;transition:background-color .15s ease,color .15s ease}
+.course-topics a.course-state:hover,.course-topics a.course-state:focus-visible{background:var(--lavender);color:var(--accent);font-weight:600;text-decoration:none}
+.course-topics a.course-state:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+@media(max-width:1100px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-hero{min-height:228px}.hero-carousel{min-height:228px}}
+@media(max-width:680px){.catalog-grid{grid-template-columns:minmax(0,1fr)}.catalog-hero{min-height:190px}.hero-carousel{min-height:190px}.catalog-hero h2{font-size:21px}.catalog-section-heading{align-items:start;flex-direction:column}.course-card{padding:20px}.course-card>p{min-height:0}#catalog>.page-header{align-items:start;flex-direction:column}}
 #workbench > .page-header { justify-content: flex-start; gap: 12px clamp(16px, 4vw, 56px); flex-wrap: wrap; }
 .workbench-algorithm { position: relative; z-index: 6; max-width: 100%; }
 #algorithm-trigger { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; text-align: left; white-space: normal; font-size: 12px; }
@@ -125,13 +254,103 @@
 #tree-fields section, #tree-children { display: grid; gap: 10px; }
 .tree-child-row { display: grid; grid-template-columns: minmax(40px, .5fr) repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; overflow-wrap: anywhere; }
 #tree-fields [aria-invalid="true"] { border-color: #a92e35; }
-.level-order-tables { display: grid; gap: 16px; }
-.level-order-tables tr[data-current="true"] { background: #fff0d0; }
-.g-state-tables .uf-table { width: 100%; min-width: 0; }
-.g-state-tables caption { text-align: left; font-weight: 600; padding: 4px 0; }
-.g-state-tables th, .g-state-tables td { padding: 8px 10px; overflow-wrap: anywhere; }
 
 .d-state-tables { display: grid; gap: 16px; max-height: 380px; overflow: auto; padding: 4px; }
 .d-state-tables caption { text-align: left; font-weight: 600; padding: 5px 0; }
 .d-state-tables tr[data-current="true"] { background: #fff0d0; }
 .d-state-tables tr[data-found="true"] { background: #d9f1df; }
+
+/* ---------------- 交互动效：侧栏导航 + 课程目录的"进入算法工作台"按钮 ----------------
+ * 用户 2026-11-30：给这几个控件加动效。原则只有三条：
+ *   ① 只动 transform / opacity（不触发布局回流，滚长页面也不卡）；
+ *   ② 动效都**不常驻**：入场与"弹一下"用不带 fill-mode 的 animation，播完就把位子还给 hover/active 的样式
+ *      （带 both 的 animation 会永久压住 hover 的 transform，本仓在 avc-el 上踩过这个坑）；
+ *   ③ prefers-reduced-motion 下全部收掉。
+ */
+.nav-item{transition:background-color .18s ease,color .18s ease,transform .18s cubic-bezier(.2,.7,.3,1)}
+.nav-item .nav-icon{transition:transform .22s cubic-bezier(.34,1.45,.64,1),color .18s ease}
+.nav-item:hover{transform:translateX(3px)}
+.nav-item.active:hover{transform:none}
+.nav-item:hover .nav-icon{transform:scale(1.14) rotate(-6deg)}
+.nav-item:active{transform:translateX(3px) scale(.97)}
+/* 变成当前页时图标弹一下（一次性，不常驻） */
+.nav-item.active .nav-icon{animation:nav-icon-pop .34s cubic-bezier(.34,1.45,.64,1)}
+@keyframes nav-icon-pop{0%{transform:scale(1)}45%{transform:scale(1.24) rotate(-9deg)}100%{transform:scale(1)}}
+
+
+@media(prefers-reduced-motion:reduce){
+  .nav-item,.nav-item .nav-icon{transition:none!important;animation:none!important;transform:none!important}
+  .nav-item:hover,.nav-item:active{transform:none!important}
+}
+
+/* ---------------- 学习笔记：章节大字可点（跳到该章笔记顶格） ---------------- */
+.course-card h2 .course-title-link{color:inherit;text-decoration:none;border-radius:4px;transition:color .16s ease}
+.course-card h2 .course-title-link:hover,.course-card h2 .course-title-link:focus-visible{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.course-card:hover h2 .course-title-link{color:var(--accent)}
+
+/* ---------------- 学习笔记：选单元控件（美化 + 动效） ---------------- */
+.note-picker{
+  display:grid;gap:6px;max-width:420px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;
+  background:#fff;font-size:12px;color:var(--muted);position:relative;
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.note-picker::after{ /* 自画的箭头，替掉浏览器默认那个 */
+  content:'';position:absolute;right:18px;bottom:26px;width:9px;height:9px;pointer-events:none;
+  border-right:2px solid #8792a6;border-bottom:2px solid #8792a6;transform:rotate(45deg);
+  transition:transform .2s ease,border-color .18s ease;
+}
+.note-picker:hover{border-color:#c9bff0;box-shadow:0 6px 18px #6650cf1a}
+.note-picker:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px #6650cf22}
+.note-picker:focus-within::after{border-color:var(--accent);transform:rotate(225deg) translateY(-2px)}
+.note-picker select{
+  appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  width:100%;padding:9px 34px 9px 12px;border:1px solid #e3e8ee;border-radius:9px;background:#fbfaff;
+  color:var(--ink);font:600 14px/1.4 inherit;cursor:pointer;transition:background-color .16s ease,border-color .16s ease;
+}
+.note-picker select:hover{background:#f4f0ff;border-color:#c9bff0}
+.note-picker select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 选中后回弹一下，确认"这次切换生效了" */
+.note-picker.is-changed{animation:note-picker-pop .34s cubic-bezier(.34,1.4,.64,1)}
+@keyframes note-picker-pop{0%{transform:scale(1)}45%{transform:scale(1.015)}100%{transform:scale(1)}}
+
+/* ---------------- 学习笔记：书目录式的**平面目录** ---------------- */
+.note-flat{display:grid;gap:18px;max-width:100%}
+.note-flat-lead{margin:0;padding:10px 12px;border-radius:8px;background:var(--lavender);color:#4b3a94;font-size:12px}
+.note-flat-group h3{
+  display:flex;align-items:baseline;gap:10px;margin:0 0 6px;padding-bottom:6px;
+  border-bottom:1px solid var(--border);font-size:15px;color:var(--ink);
+}
+.note-flat-group h3 span{font-size:10px;letter-spacing:1.6px;color:#9aa3b6;font-weight:600}
+.note-flat-group ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.note-flat-group li a{
+  display:flex;align-items:baseline;gap:8px;padding:5px 10px;border-radius:6px;
+  color:#3c4a63;font-size:13px;text-decoration:none;transition:background-color .15s ease,color .15s ease,padding-left .15s ease;
+}
+.note-flat-group li a::before{content:'·';color:#b6a6ee}
+.note-flat-group li a:hover,.note-flat-group li a:focus-visible{background:var(--lavender);color:var(--accent);padding-left:14px}
+
+/* ---------------- 学习笔记：非顶格时的"回到顶部" ---------------- */
+.note-top{
+  position:fixed;right:26px;bottom:88px;z-index:30;
+  padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--accent);
+  font:600 12px/1 inherit;cursor:pointer;box-shadow:0 10px 26px #2b1d6a26;
+  animation:note-top-in .24s cubic-bezier(.34,1.3,.64,1);
+  transition:background-color .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+.note-top:hover{background:var(--lavender);transform:translateY(-2px);box-shadow:0 14px 30px #2b1d6a33}
+.note-top:active{transform:translateY(0) scale(.97)}
+@keyframes note-top-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:680px){.note-top{right:14px;bottom:76px}}
+@media(prefers-reduced-motion:reduce){
+  .note-picker,.note-picker::after,.note-picker select,.note-flat-group li a,.note-top{transition:none!important;animation:none!important}
+  .note-picker.is-changed{animation:none!important}
+}
+
+/* ---------- 课程目录 hero：算法条的单双击反馈与操作提示 ---------- */
+/* 鼠标单击不移动卡片（否则第二下就打不到同一张，双击永远不会触发），只给一圈"点到你了"的反馈 */
+.hero-carousel-item[data-picked="true"]{border-color:#fff;box-shadow:0 0 0 2px #ffffff66,0 12px 28px #2b1d6a3d}
+.catalog-hero-hint{
+  position:absolute;right:22px;bottom:16px;z-index:2;margin:0;pointer-events:none;
+  font-size:11px;letter-spacing:.02em;color:#e2d9ff;opacity:.9;
+}
+@media(max-width:680px){.catalog-hero-hint{right:14px;bottom:10px;font-size:10px}}

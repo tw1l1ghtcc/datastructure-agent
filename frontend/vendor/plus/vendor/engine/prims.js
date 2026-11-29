@@ -53,7 +53,7 @@ export const P = {
     return { kind: 'rect', key, x, y, w, h, r: opt.r ?? 8, fill: paintOf(opt.fill), stroke: paintOf(opt.stroke), sw: opt.sw ?? 1, dash: dashOf(opt.dash), opacity: opt.opacity ?? 1, z: opt.z ?? 0, meta: opt.meta };
   },
   text(key, x, y, text, opt = {}) {
-    return { kind: 'text', key, x, y, text: String(text), fill: paintOf(opt.fill) || UI.text, font: opt.font || `600 ${opt.size || 13}px ${UI.font}`, align: opt.align || 'center', baseline: opt.baseline || 'middle', opacity: opt.opacity ?? 1, z: opt.z ?? 2, meta: opt.meta };
+    return { kind: 'text', key, x, y, text: String(text), fill: paintOf(opt.fill) || UI.text, font: opt.font || `600 ${opt.size || 13}px ${UI.font}`, align: opt.align || 'center', baseline: opt.baseline || 'middle', opacity: opt.opacity ?? 1, z: opt.z ?? 2, meta: opt.meta, ...(opt.textLength ? { textLength: opt.textLength, lengthAdjust: opt.lengthAdjust || 'spacingAndGlyphs' } : {}) };
   },
   line(key, x1, y1, x2, y2, opt = {}) {
     return { kind: 'line', key, x1, y1, x2, y2, stroke: paintOf(opt.stroke) || UI.textMuted, sw: opt.sw ?? 1.5, dash: dashOf(opt.dash), arrow: opt.arrow || null, opacity: opt.opacity ?? 1, z: opt.z ?? 1, meta: opt.meta };

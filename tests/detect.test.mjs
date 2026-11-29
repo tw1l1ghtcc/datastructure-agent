@@ -260,6 +260,30 @@ test('同名条目去重：留结论更具体的那条（栈 > 结构 > 普通�
   assert.equal(stack.items[0].templateId, 'sqstack', '应保留顺序栈模板那条');
 });
 
+test('顺序栈判据要落到"被 top 当下标的那个数组"，不能认成文件里最先声明的数组', () => {
+  /* 中缀转后缀那类代码：先声明一个只读的 token 数组，后面才有 top。
+     旧规则（"数组 + 附近出现 top"）会把 infix 判成顺序栈 —— 它只被 infix[i] 读。 */
+  const code = [
+    'int main(void) {',
+    '  int infix[5];',
+    '  int ops[8];',
+    '  int top = 0;',
+    '  int i = 0;',
+    '  ops[top] = infix[i];',
+    '  top = top + 1;',
+    '  return 0;',
+    '}',
+  ].join('\n');
+  const result = detectStatic(code);
+  const infix = result.items.find((item) => item.name === 'infix');
+  const ops = result.items.find((item) => item.name === 'ops');
+  assert.ok(infix, 'infix 应在识别结果里：' + JSON.stringify(result.items.map((i) => i.name)));
+  assert.notEqual(infix.templateId, 'sqstack', 'infix 只被 i 读过，不能说是顺序栈：' + JSON.stringify(infix.role));
+  assert.notEqual(infix.role.kind, 'stack');
+  assert.equal(ops?.templateId, 'sqstack', 'ops 才是被 top 当下标的顺序栈');
+  assert.equal(ops?.role.kind, 'stack');
+});
+
 /* ---------------- 422 要说人话（之前页面只显示"请求失败（422）"） ---------------- */
 test('编译失败的消息：带行号、缺头文件时给替代写法与可用库清单', async () => {
   const { describeTraceFailure } = await import('../backend/src/routes/detect.js');

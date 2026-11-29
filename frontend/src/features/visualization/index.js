@@ -1,5 +1,6 @@
-import { arraySearch } from '../workbench/array-search.js';
+﻿import { arraySearch } from '../workbench/array-search.js';
 import { createExplanationPanel } from './explanation-panel.js';
+import { codeLineOf } from '../workbench/display-source.js';
 /**
  * 成员03 · 数组动画渲染（主责路径 frontend/src/features/visualization/）
  *
@@ -314,7 +315,7 @@ export function createVisualization(container, {
 
   const root = el('div', 'bsviz');
   const track = el('div', 'bsviz-track');
-  const { explain, caption, status } = createExplanationPanel();
+  const { explain, caption, status, setCode } = createExplanationPanel();
 
   const steps = Array.isArray(run?.steps) ? run.steps : [];
   const dots = withDots
@@ -371,6 +372,9 @@ export function createVisualization(container, {
     caption.textContent = describeTransition(previousStep, step);
     caption.dataset.kind = track.dataset.anim;   // 供 CSS 区分命中/未找到/空数组的配色
     status.textContent = describeStep(step);
+    /* 「本步解释」里把这一步执行的那行代码写在解释上面（用户 2026-11-29）；
+       没有源码行就藏起来，不留空白行。 */
+    if (setCode) setCode(codeLineOf(run, step));
     updateTimeline(step);
 
     flipPointers(before, frame.pointers, reduced);

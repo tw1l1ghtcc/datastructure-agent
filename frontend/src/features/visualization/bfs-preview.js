@@ -6,7 +6,7 @@ function svg(tag, attributes) {
   return element;
 }
 
-export function buildGraphPreview({ nodes, edges, directed, start }, name) {
+export function buildGraphPreview({ nodes, edges, directed, start, badges = null }, name) {
   const canvas = svg('svg', { viewBox: '0 0 600 600', width: 440, height: 440, role: 'img' });
   canvas.setAttribute('aria-label', name + ' 图，' + (start === undefined ? '' : '起点 ' + start + '，') + '顶点 ' + nodes.join('、'));
   const marker = svg('marker', {
@@ -58,6 +58,17 @@ export function buildGraphPreview({ nodes, edges, directed, start }, name) {
     const group = svg('g', { 'data-bfs-node': node });
     group.setAttribute('data-graph-node', node);
     group.append(title, circle, label);
+    /* 顶点下方的小字：每顶点一个值的同伴数组（`color[u]` 三色标记、`dist[u]` 距离…）。
+       和顶点名分开画，避免和图例"当前顶点/走过"混在一起。 */
+    const badge = badges ? badges[node] : undefined;
+    if (badge !== undefined && badge !== null && badge !== '') {
+      const sub = svg('text', {
+        x, y: y + 30, 'text-anchor': 'middle', 'font-size': 11, fill: '#6b7788',
+      });
+      sub.setAttribute('data-graph-badge', String(badge));
+      sub.textContent = String(badge);
+      group.append(sub);
+    }
     circles.set(node, circle);
     canvas.append(group);
   }
@@ -65,11 +76,21 @@ export function buildGraphPreview({ nodes, edges, directed, start }, name) {
   return {
     element: canvas,
     showStep({ variables }) {
-      const { currentNode, currentEdge, currentK, currentI, currentJ } = variables;
+      const { currentNode, currentEdge, currentK, currentI, currentJ, focusVertex } = variables;
       const visited = variables.visited ?? variables.inMST ?? variables.resultOrder ?? [];
       const activeNodes = new Set([currentNode, currentK, currentI, currentJ]);
       for (const [node, circle] of circles) {
-        circle.setAttribute('fill', activeNodes.has(node) ? '#ffdf9c' : visited.includes(node) ? '#ccebd7' : '#fff');
+        /* 三种状态，各有各的意义（图例在 graph-legend.js 里逐条写清）：
+             橙底 = 本步的顶点（游标停在这儿，或这一步改了这个顶点的值）
+             绿底 = 游标到过（累积）
+             白底 = 还没到过
+           改值的那个顶点再加一圈橙描边：同一屏里既有"停在这儿"又有"改了这个"，要能分开。 */
+        const changed = focusVertex !== undefined && focusVertex !== null && focusVertex === node;
+        circle.setAttribute('fill', activeNodes.has(node) || changed
+          ? '#ffdf9c'
+          : visited.includes(node) ? '#ccebd7' : '#fff');
+        circle.setAttribute('stroke', changed ? '#a55b08' : '#65728a');
+        circle.setAttribute('stroke-width', changed ? '3' : '2');
       }
       for (const { from, to, path } of edgeElements) {
         const active = currentEdge && ((from === currentEdge[0] && to === currentEdge[1]) ||

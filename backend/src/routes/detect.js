@@ -10,6 +10,9 @@
 
 import { acceptsLocalCode } from '../custom-code/runner.js';
 import { dataStructures, detectStatic, engineHealth, traceProgram } from '../custom-code/detect-engine.js';
+import { createRun } from '../runs/store.js';
+/* 与前端共用同一条"裁掉开头空步"的规则：前端显示的第 N 步 = 这里存的第 N 步 */
+import { drawableHeadCount } from '../../../frontend/src/features/custom-code/engine-program.js';
 
 function localOnly(request, response, json) {
   if (acceptsLocalCode(request)) return false;
@@ -120,6 +123,61 @@ function failureCode(stage) {
   return 'COMPILE_ERROR';
 }
 
+/**
+ * 把一次整程序运行登记成 run，只为**步骤问答**（「问一步」）能用 runId 找到这一跑的真实步骤。
+ *
+ * 为什么要走这条路：整程序自定义代码是通过 `/api/detect/trace` 跑的，结果只回到前端，
+ * 后端没有 run 记录 —— 于是助教拿到 runId 只会 404。这里把同一份 layerRun 折成
+ * custom-array 的步骤存进 run store（只存"事实"：行号、说明、层的摘要），
+ * 助教解释时读的就是这份快照，不重新推断执行状态。
+ */
+export function registerCustomTraceRun(body = {}, result = {}) {
+  const layerRun = result.layerRun;
+  if (!layerRun || !Array.isArray(layerRun.steps) || !layerRun.steps.length) return null;
+  const sourceText = typeof body.code === 'string' ? body.code : '';
+  const sourceLines = sourceText.split('\n').map((text, index) => ({ lineId: String(index + 1), text }));
+  const digestOf = (layer) => {
+    const data = layer.data || {};
+    const out = { id: layer.id, title: layer.title, style: layer.style };
+    if (Array.isArray(data.values)) out.values = data.values.slice(0, 16);
+    if (Array.isArray(data.labels)) out.labels = data.labels.slice(0, 16);
+    if (Array.isArray(data.nodes)) {
+      out.nodeCount = data.nodes.length;
+      out.labels = data.nodes.slice(0, 16).map((node) => String(node.label ?? node.id));
+    }
+    if (Array.isArray(data.edges)) out.edgeCount = data.edges.length;
+    if (data.name) out.name = data.name;
+    return out;
+  };
+  /* 前端会把开头连续画不出结构的步裁掉再播，这里必须同步裁，否则「问一步」会答错步 */
+  const trimmedHead = drawableHeadCount(layerRun.steps);
+  const steps = layerRun.steps.slice(trimmedHead, trimmedHead + 800).map((step, index) => ({
+    schemaVersion: '1.0',
+    algorithm: 'custom-array',
+    sourceVersion: result.sourceVersion || 'local-engine',
+    event: 'custom-step',
+    lineId: String(step.lineId ?? ''),
+    stepIndex: index,
+    variables: {
+      line: Number(step.lineId) || 0,
+      call: step.call ? { name: step.call.name, depth: step.call.depth } : null,
+    },
+    description: step.description || (step.lineId ? '执行第 ' + step.lineId + ' 行' : '第 ' + (index + 1) + ' 步'),
+    /* 只留下"这一步画了什么"的摘要：数组的值/标签、树/图的结点数与标签、边的条数 */
+    layers: (step.layers || []).slice(0, 4).map(digestOf),
+    writes: Array.isArray(step.writes) ? step.writes.slice(0, 8) : [],
+  }));
+  return createRun({
+    algorithm: 'custom-array',
+    /* 裁掉了开头几步：助教若要提"前面还有几步"能说清，不静默 */
+    trimmedHead,
+    sourceVersion: result.sourceVersion || 'local-engine',
+    sourceLines,
+    steps,
+    input: { language: body.language ?? body.lang ?? 'c', code: sourceText.slice(0, 4000) },
+  });
+}
+
 export async function handleDetectTrace(request, response, raw, json) {
   if (localOnly(request, response, json)) return;
   const body = parseBody(raw, response, json);
@@ -132,7 +190,14 @@ export async function handleDetectTrace(request, response, raw, json) {
       stdin: body.stdin,
       withLayers: Boolean(body.withLayers),
     });
-    if (result.ok) return json(response, 200, result);
+    if (result.ok) {
+      /* register:true → 顺手登记一份 run，前端把 runId 交给「问一步」 */
+      if (body.register === true) {
+        const run = registerCustomTraceRun(body, result);
+        if (run) return json(response, 200, { ...result, runId: run.runId });
+      }
+      return json(response, 200, result);
+    }
     /* 失败也要把细节带回去：错误消息给 UI，diags/log 留给控制台与测试 */
     return json(response, 422, {
       ...result,

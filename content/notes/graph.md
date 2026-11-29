@@ -134,6 +134,8 @@ long long AddDistance(long long a, long long b) {
 
 #### 邻接矩阵的初始化与边操作
 
+**在工作台运行这段代码**：[邻接矩阵的初始化与边操作](#workbench?algorithm=custom-array&sample=ch6-adjmatrix)——无向图一条边写两个位置，度就是这一行非零的个数。
+
 ```cpp
 typedef struct {
     char vex[MAX_GRAPH_V];
@@ -220,6 +222,8 @@ int NextMatrixNeighbor(const MGraph *G, int u, int after) {
 
 #### 矩阵顶点新增、改值与删除
 
+**在工作台运行这段代码**：[顶点的新增与删除](#workbench?algorithm=custom-array&sample=ch6-adjmatrix)——删顶点把最后一行一列搬过来再缩 count。
+
 ```cpp
 bool AddMatrixVertex(MGraph *G, char value) {
     if (G == NULL || G->n == MAX_GRAPH_V) { return false; }
@@ -286,6 +290,8 @@ bool DeleteMatrixVertex(MGraph *G, int v) {
 - 空间 O(n+m)，适合稀疏图；找 u→v 通常需扫描 u 的链，不能默认 O(1)。
 
 #### 邻接表的初始化、插边与边查改
+
+**在工作台运行这段代码**：[邻接表的插边与查边](#workbench?algorithm=custom-array&sample=ch6-adjlist)——头插法挂到链头，查边沿链扫一遍。
 
 ```cpp
 typedef struct ArcNode {
@@ -383,6 +389,8 @@ bool GetALWeight(const ALGraph *G, int u, int v, long long *out) {
 本页尾插保留输入边的链表顺序，插入含查重和尾部定位，不能把整段函数说成 O(1)。采用头插且已保证无重复时，单次链接才可为 O(1)。无向两表项先申请成功再链接，防止只插入半条边。
 
 #### 邻接表删除与资源释放
+
+**在工作台运行这段代码**：[邻接表的删边与释放](#workbench?algorithm=custom-array&sample=ch6-adjlist)——改链头时要把新链头返回去，删完逐个 free。
 
 ```cpp
 // 内部：删除指定链中的一个表项，不修改逻辑边计数。
@@ -698,6 +706,8 @@ void ClearAMLGraph(AMLGraph *G) {
 
 #### 度计算与邻接表顶点读写
 
+**在工作台运行这段代码**：[出度与顶点读写](#workbench?algorithm=custom-array&sample=ch6-adjlist)——出度就是这条链上结点的个数。
+
 ```cpp
 int ALOutDegree(const ALGraph *G, int u) {
     if (!ALVertexValid(G, u)) { return -1; }
@@ -802,6 +812,8 @@ BFS 从起点出发，先访问距起点一条边的顶点，再访问两条边�
 
 #### 邻接表BFS与遍历整个图
 
+**在工作台运行这段代码**：[BFS（邻接表）](#workbench?algorithm=bfs)——队列保证按层推进，visited 保证每个顶点只入队一次。
+
 ```cpp
 void BFSComponentAL(const ALGraph *G, int s, bool visited[],
                       int parent[], int distance[], int order[], int *count) {
@@ -863,6 +875,8 @@ BFSFromAL 的 distance=-1 表示起点不可达；全图遍历的 distance 则�
 
 #### 邻接矩阵BFS与复杂度
 
+**在工作台运行这段代码**：[BFS（邻接矩阵）](#workbench?algorithm=bfs)——同一个队列，只是找邻居要扫一整行。
+
 ```cpp
 bool BFSFromMatrix(const MGraph *G, int s, int distance[], int parent[]) {
     if (!MatrixVertexValid(G, s) || distance == NULL || parent == NULL) {
@@ -905,6 +919,8 @@ bool BFSFromMatrix(const MGraph *G, int s, int distance[], int parent[]) {
 
 访问 ABCDEF，distance=[0,1,1,2,2,3]，parent=[-1,A,A,B,B,D]。到 F 的一条最短路径是 A→B→D→F；A→B→E→F 或 A→C→E→F 也长 3，算法按发现顺序保存其中一条。
 
+**在工作台运行这段代码**：[BFS 的父结点与路径恢复](#workbench?algorithm=bfs)——parent 一路回溯到源点就是最短层次路径。
+
 ```cpp
 // 可复用于 BFS、Dijkstra 等 parent 结果；必须最终回溯到指定源 s。
 bool BuildParentPath(int n, int s, int t, const int parent[],
@@ -936,6 +952,8 @@ parent[t]=-1 不一定表示不可达：t 就是源时也为 -1，要结合源�
 #### DFS的递归、回溯与全图遍历
 
 DFS 沿一个未访问邻居深入，直到没有可继续的顶点，再回溯寻找其他分支。进入顶点时立即标记 visited，避免沿环无限递归。
+
+**在工作台运行这段代码**：[DFS（递归）](#workbench?algorithm=dfs)——递归栈就是回溯的记录，退回来才有下一条边。
 
 ```cpp
 void DFSVisitAL(const ALGraph *G, int u, bool visited[],
@@ -970,6 +988,8 @@ int DFSTraverseAL(const ALGraph *G, int parent[], int order[]) {
 外层枚举未访问顶点才能覆盖非连通图。visited 必须在整次遍历中共享，不能每递归到一个结点就清空。
 
 #### 显式栈模拟递归DFS
+
+**在工作台运行这段代码**：[DFS（显式栈）](#workbench?algorithm=dfs)——自己维护栈，入栈顺序决定访问顺序。
 
 ```cpp
 typedef struct {
@@ -1045,6 +1065,8 @@ A → B → D → F → E → C
 
 下面给出更直观的逐源可达性判定，便于复习条件；它不是线性时间的强连通分量算法。
 
+**在工作台运行这段代码**：[强连通分量](#workbench?algorithm=strongly-connected)——两次 DFS：逆后序 + 反图。
+
 ```cpp
 bool IsStronglyConnectedSimple(const ALGraph *G) {
     if (G == NULL || !G->directed || G->n == 0) { return false; }
@@ -1067,6 +1089,8 @@ bool IsStronglyConnectedSimple(const ALGraph *G) {
 有向 DFS 用三色状态：0 未发现，1 当前递归路径中，2 已完成。遇到指向状态 1 的边才证明有向环；指向已完成顶点的边不一定有环。
 
 无向图一条边保存两次，发现父子边后沿反向看到双亲不是新环，应跳过父顶点；遇到已访问、非双亲的邻点才说明有环。本规则以无重边为前提。
+
+**在工作台运行这段代码**：[DFS 判环（有向与无向）](#workbench?algorithm=custom-array&sample=ch6-cycle-detect)——回到栈上的结点才算环，无向图要跳过来时的边。
 
 ```cpp
 bool DirectedCycleVisit(const ALGraph *G, int u, int state[]) {
@@ -1124,6 +1148,8 @@ Prim 每次跨“已加入顶点 / 未加入顶点”的割选最轻边；Kruska
 
 key[v] 表示把未选顶点 v 接到当前树上的最小**单条边权**；parent[v] 是对应已选端点。它不是从起点到 v 的累计距离。
 
+**在工作台运行这段代码**：[Prim](#workbench?algorithm=prim)——候选顶点里每次取最小的那条割边。
+
 ```cpp
 // -1 参数无效；0 不连通（输出只含当前可达部分）；1 成功。
 int PrimMST(const MGraph *G, int start, int parent[],
@@ -1164,6 +1190,8 @@ int PrimMST(const MGraph *G, int start, int parent[],
 #### Kruskal的边排序、并查集与函数
 
 边按权非降序检查：两端根不同才接受，根相同则会形成环，跳过。接受 n-1 条边后完成。
+
+**在工作台运行这段代码**：[Kruskal](#workbench?algorithm=kruskal)——边从小到大排序，并查集判这条边会不会成环。
 
 ```cpp
 typedef struct {
@@ -1281,6 +1309,8 @@ Prim 的下一次边权可以小于上一次，因为新顶点会带来新的跨
 
 每轮从未确定顶点中选 dist 最小者，将其最短距离确定，再松弛其出边。非负边保证以后经过更远的未确定点，不能反而使它更短。
 
+**在工作台运行这段代码**：[Dijkstra](#workbench?algorithm=dijkstra)——确定集合每轮扩一个最近的顶点。
+
 ```cpp
 bool DijkstraMatrix(const MGraph *G, int s, long long dist[], int parent[]) {
     if (!MatrixVertexValid(G, s) || dist == NULL || parent == NULL) {
@@ -1342,6 +1372,8 @@ D^{(k)}[i][j]=\min\bigl(D^{(k-1)}[i][j],\ D^{(k-1)}[i][k]+D^{(k-1)}[k][j]\bigr)
 $$
 
 具体代码编号从 0 开始，把 k 放在最外层；内层 i、j 可交换，但不能随意把 k 移到内层仍声称一轮得到同一结果。
+
+**在工作台运行这段代码**：[Floyd](#workbench?algorithm=floyd)——逐个放开中转点 k，矩阵每一轮都在变小。
 
 ```cpp
 // dist、nextHop、undefined 均为 MAX_GRAPH_V 列、至少 n 行的数组。
@@ -1462,6 +1494,8 @@ A 到 D 为 A→B→C→D，权和 3；该图无环，负边没有造成负环�
 
 本页 token 是单字符变量名或二元运算符；新增运算的孩子必须已存在，所以构造次序本身保证无环。
 
+**在工作台运行这段代码**：[表达式 DAG 的建立与查重](#workbench?algorithm=plus:f/expression-dag)——相同子表达式只留一份，边指向被共享的结点。
+
 ```cpp
 typedef struct {
     char token;
@@ -1563,6 +1597,8 @@ AOV 网用顶点表示活动，弧 u→v 表示 u 必须先于 v。拓扑序是�
 
 反复取当前入度为 0 的顶点输出，相当于删去它及其出边；把新变为 0 的顶点加入候选队列。本页只改入度副本，不破坏图。
 
+**在工作台运行这段代码**：[拓扑排序（Kahn）](#workbench?algorithm=topological-sort)——入度为 0 的顶点入队，出队时把邻居入度减一。
+
 ```cpp
 // unique 可为 NULL；count 输出实际排出的数量。
 // false 表示参数无效或有环；有环时 order 保留可排出的前缀。
@@ -1601,6 +1637,8 @@ bool TopoSortAL(const ALGraph *G, int order[], int *count, bool *unique) {
 #### DFS完成时间的逆序拓扑
 
 DAG 中，沿 u→v 递归后 v 应先于 u 完成；把 DFS 完成序列反转，就得到拓扑序。必须用状态检测环，不能对有环图也返回一个“看起来像拓扑”的排列。
+
+**在工作台运行这段代码**：[拓扑排序（DFS 完成时间逆序）](#workbench?algorithm=topological-sort)——完成时间越晚越靠前，逆序就是拓扑序。
 
 ```cpp
 bool TopoDFSVisit(const ALGraph *G, int u, int state[], int finish[], int *count) {
@@ -1652,6 +1690,8 @@ ABCDEF 和 BADCEF 都是合法序列，所以不唯一。Kahn 在任何一步出
 按拓扑次序处理顶点，所有前驱先于当前顶点完成，沿出边一次松弛即可。最短路取 min，最长路取 max，时间 O(n+m)，允许负边因为不存在回路。
 
 单源最短路初始化源为 0、其他为 ∞；单源最长路初始化源为 0、其他为 -∞，都要跳过不可达源项。关键路径是在特定工程模型下采用最长路径思想，不是把 Dijkstra 的“选最小”改成“选最大”就能用于任意图。
+
+**在工作台运行这段代码**：[DAG 上的最短 / 最长路径松弛](#workbench?algorithm=custom-array&sample=ch6-dag-relax)——按拓扑序每条边只松弛一次。
 
 ```cpp
 // longest=false 求最短，true 求最长；只支持 DAG。
@@ -1732,6 +1772,8 @@ e 是弧尾事件的最早时间，l 用弧头事件的最迟时间减去活动�
 事件 ve=vl 称事件无时间余量；两个端点都无余量，也不一定使连接它们的活动成为关键活动，仍需计算 l-e。
 
 #### 关键路径的拓扑计算函数
+
+**在工作台运行这段代码**：[关键路径（ve / vl）](#workbench?algorithm=plus:f/critical-path)——正推最早时间、逆推最迟时间，余量为 0 的活动是关键活动。
 
 ```cpp
 bool CriticalTimesAL(const ALGraph *G, long long ve[], long long vl[],
@@ -1832,6 +1874,8 @@ ve[C]=max(3+2,2+4)=6；ve[T]=max(6+3,7+2)=9。反向 vl[A]=min(6-2,7-4)=3，vl[S
 #### 枚举关键路径与输出代价
 
 只沿关键活动，从关键源事件到完成工期的汇事件搜索，可列出真实路径，而非随意把所有关键活动拼成一条链。
+
+**在工作台运行这段代码**：[关键路径枚举](#workbench?algorithm=plus:f/critical-path)——沿余量为 0 的边把整条关键路径走出来。
 
 ```cpp
 void PrintCriticalDFS(const ALGraph *G, int u, const long long ve[],

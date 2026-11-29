@@ -62,7 +62,7 @@ function localShape(p, box) {
       return { tag: 'chip', w: box.w, h: box.h, text: p.text, size: p.size || 11 };
     case 'text':
     default:
-      return { tag: 'text', text: p.text, size: parseInt(String(p.font || '').match(/(\d+(?:\.\d+)?)px/)?.[1] || '11', 10), align: p.align || 'center', weight: /600|700/.test(String(p.font || '')) ? 600 : 400 };
+      return { tag: 'text', text: p.text, size: parseInt(String(p.font || '').match(/(\d+(?:\.\d+)?)px/)?.[1] || '11', 10), align: p.align || 'center', weight: /600|700/.test(String(p.font || '')) ? 600 : 400, textLength: p.textLength, lengthAdjust: p.lengthAdjust };
   }
 }
 
@@ -177,6 +177,14 @@ export function upsertPrim(doc, existing, p, box) {
     attr(tx, 'font-size', shape.size);
     attr(tx, 'font-weight', shape.weight);
     attr(tx, 'fill', p.fill || '#172033');
+    /* 放不下时压缩字距而不是截断（one-array 的值文本用得上） */
+    if (shape.textLength) {
+      attr(tx, 'textLength', shape.textLength);
+      attr(tx, 'lengthAdjust', shape.lengthAdjust || 'spacingAndGlyphs');
+    } else if (tx.removeAttribute) {
+      tx.removeAttribute('textLength');
+      tx.removeAttribute('lengthAdjust');
+    }
     if (tx.textContent !== String(shape.text)) tx.textContent = String(shape.text);
   } else if (shape.tag === 'line') {
     const ln = child('line');

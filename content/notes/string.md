@@ -98,6 +98,7 @@ $$
 
 #### 初始化、赋值、复制与比较
 
+
 ```cpp
 void InitSString(SString *S) {
     S->length = 0;
@@ -166,6 +167,9 @@ int StrCompare(const SString *S, const SString *T) {
 
 #### 连接与求子串
 
+
+**在工作台运行这段代码**：[连接与求子串](#workbench?algorithm=custom-array&sample=ch4-substring)——位序从 1 起，子串不是从下标开始数。
+
 ```cpp
 bool StrConcat(SString *result, const SString *A, const SString *B) {
     if (result == NULL || A == NULL || B == NULL ||
@@ -204,6 +208,9 @@ bool SubString(SString *result, const SString *S, int pos, int len) {
 **例：** `'abcde'` 从位序 2 取长 3，得到 `'bcd'`，不是下标 2 开始的 `'cde'`。
 
 #### 串插入与删除
+
+
+**在工作台运行这段代码**：[串插入与删除](#workbench?algorithm=custom-array&sample=ch4-string-insert)——插入重建整串、删除只做前移。
 
 ```cpp
 bool StrInsert(SString *S, int pos, const SString *T) {
@@ -247,6 +254,9 @@ bool StrDelete(SString *S, int pos, int len) {
 #### 非重叠替换的函数与语义
 
 本页从左向右在原串上选择不重叠匹配，用 V 替换 T；新写出的 V 不再次参加本次匹配。T 不能为空，V 可以为空。
+
+
+**在工作台运行这段代码**：[非重叠替换](#workbench?algorithm=custom-array&sample=ch4-string-replace)——新写出的 V 不再参与本次匹配。
 
 ```cpp
 bool AppendChar(SString *S, char ch) {
@@ -332,6 +342,7 @@ bool ReplaceAll(SString *result, const SString *S,
 
 **易错点：** 不可直接对本页 SString 使用 `strlen(S.ch)`、`printf("%s", S.ch+1)`。按长度逐个输出，或复制到另一个容量足够的数组并补上结束标记。
 
+
 ```cpp
 void PrintSString(const SString *S) {
     for (int i = 1; i <= S->length; ++i) {
@@ -347,6 +358,9 @@ void PrintSString(const SString *S) {
 堆分配存储仍是顺序表示，只是字符空间按需要动态申请；“堆分配”中的堆指动态内存区，不是优先队列中的堆结构。
 
 下面的 HString 采用 **0 基字符数组**，维护独立长度，并额外保留末尾 `\0`。这是此组函数的实现选择；堆分配表示本身并不强制使用结束标记。
+
+
+**在工作台运行这段代码**：[堆分配串](#workbench?algorithm=custom-array&sample=ch4-heap-string)——赋值与连接都重新申请空间再释放旧区。
 
 ```cpp
 typedef struct {
@@ -428,6 +442,7 @@ bool HConcat(HString *result, const HString *A, const HString *B) {
 #### 块链存储与存储密度
 
 链式串可以每个结点放一个字符，也可以每个结点放多个字符；后者称为块链表示。块内顺序、块间链接。
+
 
 ```cpp
 enum { BLOCK_SIZE = 4 };
@@ -520,6 +535,8 @@ $$
 #### BF算法的思想与函数
 
 BF（朴素匹配）逐个尝试候选起点。从模式首字符向后比较；一旦失配，将候选起点右移一位，模式从头再比。
+
+**在工作台运行这段代码**：[朴素模式匹配](#workbench?algorithm=plus:f/naive-string-match)——双层循环、提前剪枝、全量匹配三种写法。
 
 ```cpp
 int IndexBF(const SString *S, const SString *T, int pos) {
@@ -630,6 +647,8 @@ $$
 
 #### 线性时间求next的函数
 
+**在工作台运行这段代码**：[KMP](#workbench?algorithm=plus:f/kmp)——选「v1 next 前缀长度表」，看 next 表逐位长出来。
+
 ```cpp
 bool GetNext(const SString *T, int next[], int capacity) {
     if (T == NULL || next == NULL || capacity < T->length + 1) {
@@ -665,6 +684,8 @@ bool GetNext(const SString *T, int next[], int capacity) {
 预处理 $O(m)$：j 只向前；k 的增加次数受 j 的推进次数限制，回退使 k 严格减小，因此累计回退次数也是线性的。不能因为代码有 while 和回退，就直接判成 $O(m^2)$。
 
 #### KMP首次匹配的函数
+
+**在工作台运行这段代码**：[KMP](#workbench?algorithm=plus:f/kmp)——看失配后模式指针怎么退、主串指针为什么不回退。
 
 ```cpp
 // next 必须是为当前 T 正确生成的 next 或 nextval 表。
@@ -772,6 +793,7 @@ $$
 首次匹配成功后若还要继续查找，必须决定是否允许重叠。S=`'ababa'`、T=`'aba'`：允许重叠有起点 1、3；从前一次片段之后再查，只保留起点 1。
 
 为避免读取不存在的 next[m+1]，下面单独使用前缀函数实现“统计所有重叠出现”。这里 j 表示已匹配字符个数，从 0 开始；SString 仍是 1 基存储，因此读取 `T->ch[j+1]`。
+
 
 ```cpp
 bool BuildPrefix0(const SString *T, int pi[], int capacity) {
@@ -882,6 +904,8 @@ $$
 
 #### 直接求nextval的函数
 
+**在工作台运行这段代码**：[KMP](#workbench?algorithm=plus:f/kmp)——选「v2 nextval 优化版」，对比 next 与 nextval 的差别。
+
 ```cpp
 bool GetNextVal(const SString *T, int nextval[], int capacity) {
     if (T == NULL || nextval == NULL || capacity < T->length + 1) {
@@ -917,6 +941,8 @@ bool GetNextVal(const SString *T, int nextval[], int capacity) {
 #### 统一查找接口与调用示例
 
 下面封装“建表 → 查找 → 释放表”，普通 next 与 nextval 可切换。先把本页之前的类型、GetNext、GetNextVal 与 IndexKMP 定义放在一起。
+
+**在工作台运行这段代码**：[KMP](#workbench?algorithm=plus:f/kmp)——建表、查找、释放这条完整链路在这个案例里逐步演示。
 
 ```cpp
 int FindKMP(const SString *S, const SString *T, int pos,

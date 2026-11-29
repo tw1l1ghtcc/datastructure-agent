@@ -1,0 +1,240 @@
+/* plus-viz.css -- plus01&02 非数组族的**新增原型**样式（只新增，不改本项目既有 CSS）
+ * 选择器都用 avc-* / plus-viz 前缀，避免和 .bsviz-* 冲突。 */
+
+.plus-viz {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+  overflow: auto;
+  background: #fff;
+}
+
+/* 卡片只当"分区"，不画边界框：结构族的内容自带几何（格子 / 结点 / 指针胶囊），
+   外面再套一圈圆角边框只是噪音，也和项目的数组/结构视图观感对不上。
+   所以这里**没有** border / border-radius / overflow，卡头也不画分隔线。 */
+.plus-viz .canvas-card {
+  background: transparent;
+}
+
+.plus-viz .canvas-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  font-size: 11px;
+  color: #6b7686;
+}
+
+.plus-viz .canvas-card header b { color: #172033; font-size: 12px; }
+
+/* 卡头右侧那串「渲染器类名 · style · N 格」是自检信息（TDSStackForm / TOneArrayForm…），
+   学生界面不显示；DOM 里仍保留文本，自检脚本照旧能读。 */
+.plus-viz .canvas-card header span { display: none; }
+
+.plus-viz > .canvas-card + .canvas-card { margin-top: 18px; }
+/* anim.css -- plus01&02 的**动画挂载点**：全部挂在 svg 元素上（不再是 canvas 整帧重绘）
+ *
+ * 两层结构（与 app/prim-dom.js 一一对应，别合并回一层）：
+ *   .avc-pos              外层：只负责定位 style.transform=translate(x,y) → 这里给它 transition
+ *   .avc-el               内层：只负责状态动画（enter / exit / flash / dim）
+ *
+ * 为什么要分两层：CSS 动画在层叠里**高于 inline style**，`animation-fill-mode: both`
+ * 会让最后一帧的 `transform: scale(1)` 永久压住定位层的 `translate(x,y)`——
+ * 表现就是"元素停在原点、越往下越错位、最后看不见"。
+ * 定位与动画分层后，动画层怎么缩放都动不到定位层的 translate。
+ *
+ * 动画只做透明度/缩放这类"不改变布局"的变化，几何仍由引擎算。
+ */
+
+.avc-svg-wrap {
+  position: relative;
+  width: 100%;
+  background: #fff;
+  border-radius: 0 0 10px 10px;
+  /* 长数组的画布会比可见区宽（每格至少 44px，不压格不截断）→ 这里横向滚动，别的方向照旧裁掉 */
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.avc-svg {
+  display: block;
+  width: 100%;
+  background: #fff;
+}
+
+/* 定位层：位置补间（唯一允许碰 transform 的地方） */
+.avc-pos {
+  transition: transform 280ms cubic-bezier(0.2, 0.7, 0.3, 1), opacity 200ms ease;
+}
+
+/* 动画层：缩放围绕自身盒子中心 */
+.avc-el {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 200ms ease;
+}
+
+.avc-el > text,
+.avc-el text {
+  font-family: inherit;
+  user-select: none;
+}
+
+@keyframes avc-enter-kf {
+  from { opacity: 0; transform: scale(0.86); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes avc-exit-kf {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.9); }
+}
+
+@keyframes avc-flash-kf {
+  0%   { opacity: 1; }
+  40%  { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+
+/* dim 不循环：透明度已由 inline style 表达，这里只保证平滑过渡（不新增动效） */
+
+.avc-pos.avc-move   { transition-duration: 300ms; }   /* 位置补间（transform transition 挂在定位层） */
+.avc-el.avc-move    { transition-duration: 300ms; }
+.avc-el.avc-enter   { animation: avc-enter-kf 260ms ease-out; }
+.avc-el.avc-exit    { animation: avc-exit-kf 200ms ease-in forwards; pointer-events: none; }
+.avc-el.avc-flash   { animation: avc-flash-kf 320ms ease-in-out 1; }
+.avc-el.avc-dim     { animation: none; transition: opacity 200ms ease; }
+
+/* 尊重系统"减少动态效果" */
+@media (prefers-reduced-motion: reduce) {
+  /* 只关"位移/缩放"，**保留透明度变化**（全关掉会让整幅图像没有动画） */
+  .avc-pos { transition: none; }
+  .avc-el { transition: opacity 200ms ease; }
+  .avc-el.avc-enter { animation: avc-fade-kf 220ms ease-out; }
+  .avc-el.avc-flash { animation: avc-flash-kf 320ms ease-in-out 1; }
+  .avc-el.avc-exit { animation: avc-fadeout-kf 200ms ease-in forwards; }
+}
+
+@keyframes avc-fade-kf {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes avc-fadeout-kf {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ---------------------------------------------------------------------------
+ * 示例库输入区（#plus-input-fields）
+ *
+ * 只在选中 plus 示例时出现。这里只新增 plus-* / #plus-* 选择器，
+ * 不重定义本项目的 .input-panel / .input-actions / label 规则；
+ * 布局照样例沿用 .input-panel 的网格（run-form.plus-input 借 sorting-input 的两列法）。
+ * ------------------------------------------------------------------------- */
+.input-panel.plus-input { grid-template-columns: minmax(0, 1fr); }
+.plus-input .input-actions { grid-column: 1 / -1; justify-content: flex-end; }
+
+#plus-input-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 9px 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fbfaff;
+}
+
+#plus-input-fields > label { min-width: 0; }
+#plus-input-fields .plus-input-label { grid-column: 1 / -1; }
+#plus-input-fields #plus-help { grid-column: 1 / -1; font-size: 11px; }
+
+#plus-input-fields select { height: 34px; font-size: 12px; padding: 0 8px; }
+
+#plus-input {
+  display: block;
+  width: 100%;
+  min-height: 62px;
+  max-height: 190px;
+  resize: vertical;
+  font: 12px/1.65 Consolas, monospace;
+  padding: 9px 11px;
+  white-space: pre;
+  overflow: auto;
+}
+
+@media (max-width: 540px) {
+  .input-panel.plus-input { grid-template-columns: minmax(0, 1fr); }
+  #plus-input-fields { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+}
+
+/* ---------------------------------------------------------------------------
+ * 自由指针（自定义代码的 i / j / k / cur …）
+ *
+ * 只新增选择器 `.prototype-marker.is-free` —— 它只由 vendor/plus/app/host-frame.js
+ * 在本项目自己的数组帧里发射，宿主的 L/R/M 三行语义与既有配色一个字节都没动。
+ * 用"信息色"（蓝）而不是 L/R/M 的语义色，是为了让"这一格被谁指着"和
+ * "二分查找的左/右/中点"在视觉上不混为一谈。
+ * ------------------------------------------------------------------------- */
+.prototype-marker.is-free { --marker-text: #0b5cad; --marker-bg: #e7f1fd; }
+.prototype-marker.is-free text { font-size: 10px; }
+
+/* ---------------------------------------------------------------------------
+ * 跨结构搬移的虚线箭头（`post[pn] = ops[top - 1]` 这类"不同线性数据之间赋值"）
+ *
+ * 卡片是一层一张卡、各一个 <svg>，箭头只能画在包着所有卡片的那层上（.plus-viz 是 relative）。
+ * 覆盖层尺寸按内容（scrollWidth/Height）算，坐标减掉滚动量，所以跟着容器一起滚。
+ * 虚线 + 走马灯动画表示"正在搬"，末端箭头表示去向。
+ * ------------------------------------------------------------------------- */
+.avc-flow-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+}
+.avc-flow {
+  fill: none;
+  stroke: #d98432;
+  stroke-width: 1.6;
+  stroke-dasharray: 7 5;
+  animation: avc-flow-dash 900ms linear infinite;
+}
+.avc-flow-arrow { fill: #d98432; }
+.avc-flow-label { fill: #a85f16; font-size: 10px; font-weight: 600; }
+/* 赋值两侧的格子也上色（由覆盖层加/撤类，渲染器不用知道流向） */
+.avc-pos.avc-flow-cell-from > .avc-el > rect {
+  stroke: #d98432;
+  stroke-width: 2.4;
+  fill: #fdf1e0;
+}
+.avc-pos.avc-flow-cell-to > .avc-el > rect {
+  stroke: #b5651d;
+  stroke-width: 2.4;
+  fill: #fbeee0;
+}
+.avc-pos.avc-flow-cell-from > .avc-el > text,
+.avc-pos.avc-flow-cell-to > .avc-el > text { fill: #8a4b00; font-weight: 700; }
+@keyframes avc-flow-dash {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -24; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avc-flow { animation: none; }
+}
+/* 卡片来源角标：静态分析 / 运行期观测（用户 2026-11-29） */
+.canvas-card header b .avc-origin{margin-left:6px;padding:1px 6px;border:1px solid #c7d0de;border-radius:999px;font-style:normal;font-size:10px;font-weight:600;line-height:1.5;vertical-align:2px;background:#f2f5fa;color:#445068;letter-spacing:.02em}
+.canvas-card header b .avc-origin-runtime{background:#fff6e8;border-color:#e8c97a;color:#8a5a12}
+
+
+/* 舞台级跨卡箭头（用户 2026-11-29） */
+.plus-viz{position:relative}
+.avc-flow-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.avc-flow-line{fill:none;stroke:#d08a2a;stroke-width:1.6;stroke-dasharray:5 4;opacity:.95}
+.avc-flow-head{fill:none;stroke:#d08a2a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.avc-flow-label{fill:#a9661a;font-size:11px;font-family:system-ui,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px}
+

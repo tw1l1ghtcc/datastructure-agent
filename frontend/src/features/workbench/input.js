@@ -2,6 +2,7 @@ import { gAlgorithm } from './g-algorithms.js';
 import { dataAlgorithm as cAlgorithm } from './data-algorithms.js';
 import { arraySearch, arraySearchMaxElements } from './array-search.js';
 import { graphAlgorithm } from './graph-algorithms.js';
+import { isSortAlgorithm } from './sort-algorithms.js';
 
 function integer(text, label) {
   if (!/^[+-]?\d+$/.test(text) || !Number.isSafeInteger(Number(text))) throw new Error(`${label}必须为十进制安全整数。`);
@@ -15,8 +16,8 @@ function parseArray(arrayText, limit) {
 }
 
 export function parseInput(arrayText, targetText, algorithm = 'binary-search') {
-  const sortAlgorithms = ['bubble-sort', 'insertion-sort', 'binary-insertion-sort', 'shell-sort', 'selection-sort', 'quick-sort', 'heap-sort', 'merge-sort'];
-  if (sortAlgorithms.includes(algorithm)) return { array: parseArray(arrayText, 24) };
+  // 排序只需要数组、且允许乱序：清单来自 workbench/sort-algorithms.js，不再在这里另存一份
+  if (isSortAlgorithm(algorithm)) return { array: parseArray(arrayText, 24) };
   
   if (algorithm === 'custom-array') {
     const array = parseArray(arrayText, 24);
@@ -86,6 +87,23 @@ function validateSortVariables(step, algorithm) {
     if (!isInit && v.k !== null && v.temp.length !== v.k) return false;
     return true;
   }
+  // 002 新案例：鸡尾酒排序（双向冒泡）——比的是相邻两格，两端各自收缩
+  if (algorithm === 'cocktail-sort') {
+    if (!isIntOrNull(v.index) || !isIntOrNull(v.settledLeft) || !isIntOrNull(v.settledRight)) return false;
+    if (v.size !== len) return false;
+    if (!isInit && v.index !== null && (v.index < 0 || v.index + 1 >= len)) return false;
+    if (v.settledLeft < 0 || v.settledRight < 0 || v.settledLeft + v.settledRight > len) return false;
+    return true;
+  }
+  // 002 新案例：胜者树——比较的是两个叶子下标，每轮确定一个位置
+  if (algorithm === 'tournament-sort') {
+    if (!isIntOrNull(v.left) || !isIntOrNull(v.right) || !isIntOrNull(v.pick) || !Number.isInteger(v.settled)) return false;
+    if (v.settled < 0 || v.settled > len) return false;
+    for (const key of ['left', 'right']) {
+      if (v[key] !== null && (v[key] < 0 || v[key] >= len)) return false;
+    }
+    return true;
+  }
   return true;
 }
 
@@ -142,8 +160,8 @@ function validVariables(step, algorithm) {
       (index === null || (Number.isInteger(index) && index >= 0 && index + 1 < step.array.length));
   }
 
-  const sortAlgorithms = ['insertion-sort', 'binary-insertion-sort', 'shell-sort', 'selection-sort', 'quick-sort', 'heap-sort', 'merge-sort'];
-  if (sortAlgorithms.includes(algorithm)) {
+  // 冒泡在上面单独校验；其余排序统一走 validateSortVariables（清单来自唯一来源）
+  if (isSortAlgorithm(algorithm)) {
     if (step.algorithm !== algorithm || typeof step.description !== 'string') return false;
     return validateSortVariables(step, algorithm);
   }

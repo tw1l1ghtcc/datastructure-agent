@@ -1,280 +1,277 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>二分查找 · 看懂每一步</title>
-  <link rel="icon" href="/assets/logo.svg">
-  <link rel="stylesheet" href="/src/features/visualization/visualization.css">
-<link rel="stylesheet" href="./vendor/plus/app/plus-viz.css">
-  <link rel="stylesheet" href="/src/features/agent/chat.css">
-  <link rel="stylesheet" href="/src/features/custom-code/detect.css">
-  <link rel="stylesheet" href="/src/features/exercises/exercises.css">
-  <link rel="stylesheet" href="/src/features/visualization/window.css">
-  <link rel="stylesheet" href="/src/styles/workbench.css">
-</head>
-<body data-sidebar-collapsed="true">
-  <aside id="sidebar" class="sidebar">
-    <a class="brand" href="#catalog" data-page-link="catalog" aria-label="看懂每一步，课程目录"><img src="/assets/logo.svg" alt=""><span class="nav-label">看懂每一步<small>DATA STRUCTURE LAB</small></span></a>
-    <p class="nav-caption nav-label">学习空间 / LEARN</p>
-    <nav aria-label="学习导航">
-      <a class="nav-item" href="#catalog" data-page-link="catalog" title="课程目录" aria-label="课程目录"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-label">课程目录</span></a>
-      <a class="nav-item active" href="#workbench" data-page-link="workbench" aria-current="page" title="算法工作台"><span class="nav-icon" aria-hidden="true">⌘</span><span class="nav-label">算法工作台</span></a>
-      <a class="nav-item" href="#knowledge" data-page-link="knowledge" title="学习笔记" aria-label="学习笔记"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">学习笔记</span></a>
-      <a class="nav-item" href="#practice" data-page-link="practice" title="过程练习" aria-label="过程练习"><span class="nav-icon" aria-hidden="true">✎</span><span class="nav-label">过程练习</span></a>
-      <a class="nav-item" href="#records" data-page-link="records" title="错题与记录" aria-label="错题与记录"><span class="nav-icon" aria-hidden="true">↶</span><span class="nav-label">错题与记录</span></a>
-    </nav>
-    <div class="sidebar-bottom"><p class="nav-label">每一步，都有依据。</p><button id="sidebar-toggle" type="button" class="sidebar-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="展开侧栏" title="展开侧栏"><span data-sidebar-arrow aria-hidden="true">›</span><span class="nav-label">收起侧栏</span></button></div>
-  </aside>
-  <div class="app-shell">
-    <header class="topbar"><span>学习空间 <span class="breadcrumb-separator">/</span> <b id="page-breadcrumb">算法工作台</b></span><span id="service-status" role="status">正在连接服务…</span></header>
-    <main id="learning-main">
-    <section id="catalog" data-page-view="catalog" aria-labelledby="catalog-heading" hidden>
- <header class="page-header"><div><p class="eyebrow">YOUR LEARNING MAP</p><h1 id="catalog-heading" tabindex="-1">数据结构课程目录</h1><p class="subtitle">从知识地图出发，把每一个步骤看清楚。</p></div><span class="algorithm-tag">8 个章节 · 71 个知识单元</span></header>
- <div class="catalog-hero"><div><p class="eyebrow">从二分查找开始</p><h2>为什么每次都能排除一半？</h2><p>跟随动画、代码和变量，理解每一次比较与边界更新。</p><a class="catalog-entry" id="catalog-enter-workbench" href="#workbench" data-page-link="workbench">进入算法工作台 ↗</a></div><div class="catalog-array" aria-hidden="true"><span>1</span><span>3</span><span class="mid">5<small>mid</small></span><span>7</span><span>9</span></div></div>
- <div class="catalog-section-heading"><h2>你的知识地图</h2><span>二分查找和冒泡排序可演示，八章笔记可阅读</span></div><div class="catalog-grid"><article class="course-card" aria-labelledby="course-heading-0">
- <span class="course-number">MODULE 01</span><h2 id="course-heading-0">数据结构概述</h2><p>逻辑与存储结构、算法评价</p>
- <details><summary>查看 6 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=intro&amp;section=basics">基本概念与逻辑/存储结构</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=intro&amp;section=abstract-data-type">抽象数据类型</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=intro&amp;section=algorithm-analysis">算法的基本概念与评价</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=intro&amp;section=time-complexity">时间复杂度</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=intro&amp;section=recursive-complexity">递归复杂度</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=intro&amp;section=space-complexity">空间复杂度</a><span class="course-state available">读笔记</span></li></ul></details>
- <div class="course-footer"><span>第一章笔记已开放</span></div></article>
-<article class="course-card" aria-labelledby="course-heading-1">
- <span class="course-number">MODULE 02</span><h2 id="course-heading-1">线性表</h2><p>顺序表、链表与基本操作</p>
- <details><summary>查看 8 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=linear-list&amp;section=linear-1">顺序表与基本操作</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=linear-list&amp;section=linear-2">单链表的定义</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=linear-list&amp;section=linked-list-insert">单链表插入</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=linear-list&amp;section=linked-list-delete">单链表删除</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=linear-list&amp;section=linear-3">双向链表</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=linear-list&amp;section=circular-linked-list">循环链表</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=linear-list&amp;section=static-linked-list">静态链表</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=linear-list&amp;section=linear-4">顺序与链式存储比较</a><span class="course-state available">读笔记</span></li></ul></details>
- <div class="course-footer"><span>本章笔记已开放</span></div></article>
-<article class="course-card" aria-labelledby="course-heading-2">
- <span class="course-number">MODULE 03</span><h2 id="course-heading-2">栈、队列与数组</h2><p>栈与队列、应用、特殊矩阵</p>
- <details><summary>查看 8 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-1">顺序栈与链栈</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-2">共享栈</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-expression">栈在表达式求值中的应用</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-3">顺序队列与循环队列</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-4">链式队列及队列应用</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=stack-queue-array&amp;section=deque">双端队列</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-5">数组与特殊矩阵压缩存储</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=stack-queue-array&amp;section=sparse-matrix">稀疏矩阵</a><span class="course-state available">读笔记</span></li></ul></details>
- <div class="course-footer"><span>本章笔记已开放</span></div></article>
-<article class="course-card" aria-labelledby="course-heading-3">
- <span class="course-number">MODULE 04</span><h2 id="course-heading-3">串</h2><p>字符串、模式匹配与 KMP</p>
- <details><summary>查看 5 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=string&amp;section=string-1">串的定义及存储</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=string&amp;section=string-operations">串的基本操作</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=string&amp;section=string-2">朴素模式匹配</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=string&amp;section=string-3">KMP 与 next 数组</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=string&amp;section=kmp-nextval">KMP 的 nextval 优化</a><span class="course-state available">读笔记</span></li></ul></details>
- <div class="course-footer"><span>本章笔记已开放</span></div></article>
-<article class="course-card" aria-labelledby="course-heading-4">
- <span class="course-number">MODULE 05</span><h2 id="course-heading-4">树与二叉树</h2><p>性质、遍历、平衡树与编码</p>
- <details><summary>查看 9 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=tree&amp;section=tree-1">树与森林的基本概念</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=tree&amp;section=binary-tree-concepts">二叉树的定义与性质</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=tree&amp;section=tree-2">二叉树的存储</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=tree&amp;section=binary-tree-traversal">二叉树遍历</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=tree&amp;section=tree-3">线索二叉树</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=tree&amp;section=tree-4">树与森林的存储及转换</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=search&amp;section=tree-5">二叉排序树与平衡二叉树</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=tree&amp;section=tree-6">哈夫曼树与编码</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=tree&amp;section=tree-7">并查集</a><span class="course-state available">读笔记</span></li></ul></details>
- <div class="course-footer"><span>本章笔记已开放</span></div></article>
-<article class="course-card" aria-labelledby="course-heading-5">
- <span class="course-number">MODULE 06</span><h2 id="course-heading-5">图</h2><p>遍历、最短路径与关键路径</p>
- <details><summary>查看 13 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=graph&amp;section=graph-1">图的基本概念</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=adjacency-matrix">邻接矩阵</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=adjacency-list">邻接表</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=graph-2">图的遍历概述</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=graph-bfs">广度优先搜索（BFS）</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=graph-dfs">深度优先搜索（DFS）</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=graph-3">最小生成树</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=graph-4">最短路径概述</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=dijkstra">Dijkstra 最短路径</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=floyd">Floyd 最短路径</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=dag-expressions">有向无环图描述表达式</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=graph-5">拓扑排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=graph&amp;section=graph-6">关键路径</a><span class="course-state available">读笔记</span></li></ul></details>
- <div class="course-footer"><span>本章笔记已开放</span></div></article>
-<article class="course-card featured" aria-labelledby="course-heading-6">
- <span class="course-number">MODULE 07</span><h2 id="course-heading-6">查找</h2><p>二分查找、散列与树形查找</p>
- <details><summary>查看 10 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=search&amp;section=search-1">顺序查找</a><span class="course-state available">读笔记</span></li>
-<li class="course-topic-ready"><a href="#workbench" data-page-link="workbench">二分查找 →</a><a class="course-note-link" href="#knowledge?unit=search&amp;section=search-2" aria-label="阅读二分查找笔记">读笔记</a></li>
-<li><a href="#knowledge?unit=search&amp;section=search-3">分块查找</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=search&amp;section=binary-search-tree">二叉排序树（BST）</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=search&amp;section=avl-tree">平衡二叉树（AVL）</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=search&amp;section=red-black-tree">红黑树</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=search&amp;section=search-4">B 树</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=search&amp;section=b-plus-tree">B+ 树</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=search&amp;section=search-5">散列表及冲突处理</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=search&amp;section=search-6">查找性能分析</a><span class="course-state available">读笔记</span></li></ul></details>
- <div class="course-footer"><span>二分查找已开放</span><a href="#workbench" data-page-link="workbench">进入二分查找 →</a></div></article>
-<article class="course-card" aria-labelledby="course-heading-7">
- <span class="course-number">MODULE 08</span><h2 id="course-heading-7">排序</h2><p>插入、交换、选择、归并与外部排序</p>
- <details><summary>查看 12 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=sort&amp;section=sort-1">直接插入排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=binary-insertion-sort">折半插入排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=shell-sort">希尔排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=sort-2">冒泡排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=quick-sort">快速排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=sort-3">简单选择排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=heap-sort">堆排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=sort-4">归并排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=sort-5">基数排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=counting-sort">计数排序</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=sort-6">排序性能与稳定性比较</a><span class="course-state available">读笔记</span></li>
-<li><a href="#knowledge?unit=sort&amp;section=sort-7">外部排序</a><span class="course-state available">读笔记</span></li></ul></details>
- <div class="course-footer"><span>本章笔记已开放</span></div></article></div>
- <p class="catalog-note">工作台提供二分查找和冒泡排序演示、步骤问答与过程练习。点击知识点可打开对应笔记小节。</p>
- </section>
-    <section id="workbench" data-page-view="workbench" aria-labelledby="workbench-heading">
-      <header class="page-header"><div><p class="eyebrow">ALGORITHM WORKBENCH</p><h1 id="workbench-heading" tabindex="-1">二分查找</h1><p class="subtitle">把每一次比较，都看清楚。</p></div>
-        <div class="workbench-algorithm" id="algorithm-menu">
-          <button id="algorithm-trigger" type="button" class="secondary" aria-expanded="false" aria-controls="algorithm-chapters">
-            <span>选择算法</span><strong id="algorithm-selection">二分查找</strong><span aria-hidden="true">▾</span>
-          </button>
-          <ul id="algorithm-chapters" class="algorithm-menu-list" aria-label="算法章节" hidden></ul>
-        </div>
-      </header>
-      <div id="g-summary" class="uf-summary" hidden><p id="g-summary-text"></p><button id="g-edit" type="button" class="secondary" aria-controls="g-fields">编辑输入</button></div>
-      <div id="tree-summary" class="uf-summary" hidden><p id="tree-summary-text"></p><button id="tree-edit" type="button" class="secondary">编辑输入</button></div>
-      <div id="c-summary" class="uf-summary" hidden><p id="c-summary-text"></p><button id="c-edit" type="button" class="secondary">编辑输入</button></div>
-      <div id="uf-summary" class="uf-summary" hidden><p id="uf-summary-text"></p><button id="uf-edit" type="button" class="secondary">编辑输入</button></div>
-      <form id="run-form" class="input-panel" aria-label="创建算法运行">
-        <label class="array-field" for="arrInput"><span id="array-label">有序数组</span><input id="arrInput" name="array" type="text" autocomplete="off" placeholder="例如：1, 3, 5, 7, 9" aria-describedby="input-help msgBox"></label>
-        <label id="target-field" for="targetInput">目标值<input id="targetInput" name="target" type="text" inputmode="numeric" autocomplete="off" placeholder="例如：7" aria-describedby="msgBox"></label>
-        <label id="g-mode-field" for="g-mode" hidden>执行方式<select id="g-mode"></select></label>
-        <div id="g-fields" hidden>
-          <label for="g-primary"><span id="g-primary-label"></span><textarea id="g-primary" spellcheck="false" aria-describedby="g-help"></textarea></label>
-          <label id="g-secondary-field" for="g-secondary"><span id="g-secondary-label"></span><textarea id="g-secondary" rows="4" spellcheck="false" aria-describedby="g-help"></textarea></label>
-          <p id="g-help" class="muted"></p>
-        </div>
-        <div id="tree-fields" hidden>
-          <section id="tree-node-step">
-            <label for="tree-nodes">第 1 步 · 填写节点<input id="tree-nodes" placeholder="例如：A, B, C, D" autocomplete="off"></label>
-            <p id="tree-count" class="muted">共 0 个节点（最多 64 个，留空表示空树）</p>
-            <button id="tree-next" type="button">下一步</button>
-          </section>
-          <section id="tree-child-step" hidden>
-            <label for="tree-root">第 2 步 · 选择根节点<select id="tree-root"></select></label>
-            <p id="tree-links-help" class="muted">为每个节点选择左右孩子，空孩子留空。所有节点须能从根到达，不能有环或共享孩子。</p>
-            <div id="tree-children"></div>
-            <button id="tree-back" type="button" class="secondary">上一步</button>
-          </section>
-        </div>
-        <div id="c-fields" hidden>
-          <section id="c-data-step">
-            <label for="c-data"><span id="c-data-label"></span><textarea id="c-data" rows="2" spellcheck="false"></textarea></label>
-            <label id="c-param-field" for="c-param"><span id="c-param-label"></span><input id="c-param" type="number" step="1"></label>
-            <p id="c-help" class="muted"></p>
-            <label id="d-target-field" for="d-target" hidden>查询值（可选）<input id="d-target" placeholder="留空则只插入"></label>
-            <button id="c-next" type="button">下一步</button>
-          </section>
-          <section id="c-query-step" hidden>
-            <label for="c-queries"><span id="data-query-label">第 2 步 · 查询值（可选）</span><input id="c-queries" placeholder="逗号分隔，留空则只建树"></label>
-            <button id="c-back" type="button" class="secondary">上一步</button>
-          </section>
-        </div>
-        <div id="uf-fields" hidden>
-          <section id="uf-elements-step">
-            <label for="uf-elements">第 1 步 · 填写元素<input id="uf-elements" autocomplete="off" placeholder="例如：A, B, C, D"></label>
-            <p id="uf-count" class="muted" aria-live="polite">共 0 个元素</p>
-            <button id="uf-next" type="button">下一步</button>
-          </section>
-          <section id="uf-operations-step" hidden>
-            <p id="uf-elements-summary" class="muted"></p>
-            <p class="muted">第 2 步 · 添加合并或查找操作，按从上到下的顺序执行。最多 60 个操作。</p>
-            <div id="uf-operations"></div>
-            <button id="uf-add" type="button" class="secondary">＋ 添加操作</button>
-            <button id="uf-back" type="button" class="secondary">上一步</button>
-          </section>
-        </div>
-        <div id="bfs-run-summary" hidden>
-          <p id="bfs-run-detail"></p>
-          <button id="bfs-edit" type="button" class="secondary" aria-controls="bfs-fields">编辑输入</button>
-        </div>
-        <div id="bfs-fields" hidden>
-          <section id="bfs-vertices" aria-label="填写顶点">
-            <label for="bfs-nodes">第 1 步 · 填写顶点<input id="bfs-nodes" type="text" autocomplete="off" placeholder="例如：A, B, C" aria-describedby="bfs-count msgBox"></label>
-            <p id="bfs-count" class="muted" aria-live="polite">共 0 个顶点</p>
-          </section>
-          <section id="bfs-connections" aria-label="填写边和起点" hidden>
-            <p id="bfs-summary" class="muted"></p>
-            <div class="bfs-row">
-              <p id="graph-fixed-direction" class="muted" hidden></p>
-              <label id="graph-direction-field">图类型<select id="bfs-directed"><option value="false">无向图</option><option value="true">有向图</option></select></label>
-              <label id="graph-start-field">起点<select id="bfs-start"></select></label>
-            </div>
-            <p id="graph-edge-help" class="muted"></p>
-            <div id="bfs-edges"></div>
-            <button id="bfs-add-edge" type="button" class="secondary">＋ 添加一条边</button>
-          </section>
-        </div>
-        <div id="plus-input-fields" hidden>
-          <label for="plus-sample">示例<select id="plus-sample"></select></label>
-          <label for="plus-variant">变体<select id="plus-variant"></select></label>
-          <label class="plus-input-label" for="plus-input">示例输入（可直接修改，改完点「开始分析」）<textarea id="plus-input" rows="4" spellcheck="false" aria-describedby="plus-help"></textarea></label>
-          <p id="plus-help" class="muted">正在载入示例…</p>
-        </div>
-        <div class="input-actions"><button id="fillDemo" type="button" class="secondary">↻ 填入示例</button><button id="bfs-back" type="button" class="secondary" hidden>上一步</button><button id="bfs-next" type="button" hidden>下一步</button><button id="startBtn" type="submit">开始分析</button></div>
-        <p id="input-help" class="muted">最多 100 个非递减安全整数，逗号分隔；留空为空数组。允许负数和重复值。</p>
-        <div id="custom-code-fields" hidden>
-          <label for="custom-sample">示例<select id="custom-sample"></select></label>
-          <label for="code-language">编译语言<select id="code-language"><option value="c">C</option><option value="cpp">C++</option></select></label>
-          <label for="code-input">你的代码<textarea id="code-input" rows="12" maxlength="20000" spellcheck="false" aria-describedby="code-help"></textarea></label>
-          <p id="code-help" class="muted">只写函数：void sort(int a[], int n) { … }；或写整程序（含 int main）。可用库：stdio.h / stdlib.h / limits.h / string.h / math.h / ctype.h / assert.h / time.h / stdbool.h / stdint.h（C++ 另有 cstdio、cstdlib；STL 不支持）。点击「填入示例」查看写法。</p>
-          <div id="detect-panel" aria-live="polite"></div>
-        </div>
-        <p id="msgBox" role="status" aria-live="polite"></p>
-      </form>
-      <div class="workspace">
-        <section id="code-panel" class="panel code-region" aria-labelledby="code-title">
-          <header class="panel-heading"><h2 id="code-title"><span aria-hidden="true">‹/›</span> 代码与变量</h2><span id="source-version" class="muted">C/C++</span></header>
-          <div id="source-file" class="source-file">binary_search.cpp</div><ol id="code-lines" class="source-lines" aria-label="C/C++ 展示代码"><li>开始分析后显示对应源码。</li></ol>
-          <div class="variable-panel"><div class="variable-heading"><h3>当前变量</h3><span>随步骤同步</span></div><dl class="variables"><div><dt>left</dt><dd id="varLeft">—</dd></div><div><dt>right</dt><dd id="varRight">—</dd></div><div><dt>mid</dt><dd id="varMid">未计算</dd></div><div><dt>A[mid]</dt><dd id="varValue">—</dd></div></dl></div>
-        </section>
-        <section class="visualization-region" aria-label="执行过程"><h2 id="viz-title" class="sr-only">执行过程</h2><span id="stepText" class="sr-only">尚未开始</span><div id="visualization-panel" tabindex="0" aria-label="数组动画，可用左右方向键单步操作"></div><p id="step-description" class="sr-only" aria-live="polite"></p></section>
-      </div>
-      <footer class="workspace-footer"><span id="workbench-footer-detail">数组下标从 0 开始</span><span>先观察，再追问每一步。</span></footer>
-    </section>
-    <section id="knowledge" data-page-view="knowledge" aria-labelledby="knowledge-heading" hidden>
-      <header class="page-header">
-        <div><p class="eyebrow">STUDY NOTES</p><h1 id="knowledge-heading" tabindex="-1">学习笔记</h1></div>
-        <a class="secondary page-link" href="#catalog" data-page-link="catalog">回课程目录 →</a>
-      </header>
-      <label class="note-picker" for="note-unit">选择单元
-        <select id="note-unit">
-          <option value="">请选择单元</option>
-          <option value="intro">第一章 · 数据结构概述</option>
-          <option value="linear-list">第二章 · 线性表</option>
-          <option value="stack-queue-array">第三章 · 栈、队列与数组</option>
-          <option value="string">第四章 · 串</option>
-          <option value="tree">第五章 · 树与二叉树</option>
-          <option value="graph">第六章 · 图</option>
-          <option value="search">第七章 · 查找</option>
-          <option value="sort">第八章 · 排序</option>
-        </select>
-      </label>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>二分查找 · 看懂每一步</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/src/features/visualization/visualization.css">
+<link rel="stylesheet" href="./vendor/plus/app/plus-viz.css">
+  <link rel="stylesheet" href="/src/features/agent/chat.css">
+  <link rel="stylesheet" href="/src/features/custom-code/detect.css">
+  <link rel="stylesheet" href="/src/features/exercises/exercises.css">
+  <link rel="stylesheet" href="/src/features/notes/toc.css">
+  <link rel="stylesheet" href="/src/features/visualization/window.css">
+  <link rel="stylesheet" href="/src/styles/workbench.css">
+</head>
+<body data-sidebar-collapsed="true">
+  <aside id="sidebar" class="sidebar">
+    <a class="brand" href="#catalog" data-page-link="catalog" aria-label="看懂每一步，课程目录"><img src="/assets/logo.svg" alt=""><span class="nav-label">看懂每一步<small>DATA STRUCTURE LAB</small></span></a>
+    <p class="nav-caption nav-label">学习空间 / LEARN</p>
+    <nav aria-label="学习导航">
+      <a class="nav-item" href="#catalog" data-page-link="catalog" title="课程目录" aria-label="课程目录"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-label">课程目录</span></a>
+      <a class="nav-item active" href="#workbench" data-page-link="workbench" aria-current="page" title="算法工作台"><span class="nav-icon" aria-hidden="true">⌘</span><span class="nav-label">算法工作台</span></a>
+      <a class="nav-item" href="#knowledge" data-page-link="knowledge" title="学习笔记" aria-label="学习笔记"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">学习笔记</span></a>
+      <a class="nav-item" href="#practice" data-page-link="practice" title="过程练习" aria-label="过程练习"><span class="nav-icon" aria-hidden="true">✎</span><span class="nav-label">过程练习</span></a>
+      <a class="nav-item" href="#records" data-page-link="records" title="错题与记录" aria-label="错题与记录"><span class="nav-icon" aria-hidden="true">↶</span><span class="nav-label">错题与记录</span></a>
+    </nav>
+    <div class="sidebar-bottom"><p class="nav-label">每一步，都有依据。</p><button id="sidebar-toggle" type="button" class="sidebar-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="展开侧栏" title="展开侧栏"><span data-sidebar-arrow aria-hidden="true">›</span><span class="nav-label">收起侧栏</span></button></div>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar"><span>学习空间 <span class="breadcrumb-separator">/</span> <b id="page-breadcrumb">算法工作台</b></span><span id="service-status" role="status">正在连接服务…</span></header>
+    <main id="learning-main">
+    <section id="catalog" data-page-view="catalog" aria-labelledby="catalog-heading" hidden>
+ <header class="page-header"><div><p class="eyebrow">YOUR LEARNING MAP</p><h1 id="catalog-heading" tabindex="-1">数据结构课程目录</h1><p class="subtitle">从知识地图出发，把每一个步骤看清楚。</p></div><span class="algorithm-tag">8 个章节 · 71 个知识单元</span></header>
+ <div class="catalog-hero">
+ <div class="catalog-hero-carousel" id="catalog-hero-carousel" aria-label="算法条：拖动或滚轮浏览，双击卡片进入工作台"></div>
+ <p class="catalog-hero-hint">拖动或滚轮浏览 · 双击卡片进入算法</p></div>
+ <div class="catalog-section-heading"><h2>你的知识地图</h2><span>八章笔记可阅读 · 算法都能进工作台演示</span></div><div class="catalog-grid"><article class="course-card" aria-labelledby="course-heading-0">
+ <span class="course-number">MODULE 01</span><h2 id="course-heading-0"><a class="course-title-link" href="#knowledge?unit=intro">数据结构概述</a></h2><p>逻辑与存储结构、算法评价</p>
+ <details><summary>查看 6 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=intro&amp;section=basics">基本概念与逻辑/存储结构</a><a class="course-state available course-note-jump" href="#knowledge?unit=intro&amp;section=basics" aria-label="阅读基本概念与逻辑/存储结构的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=intro&amp;section=abstract-data-type">抽象数据类型</a><a class="course-state available course-note-jump" href="#knowledge?unit=intro&amp;section=abstract-data-type" aria-label="阅读抽象数据类型的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=intro&amp;section=algorithm-analysis">算法的基本概念与评价</a><a class="course-state available course-note-jump" href="#knowledge?unit=intro&amp;section=algorithm-analysis" aria-label="阅读算法的基本概念与评价的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=intro&amp;section=time-complexity">时间复杂度</a><a class="course-state available course-note-jump" href="#knowledge?unit=intro&amp;section=time-complexity" aria-label="阅读时间复杂度的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=intro&amp;section=recursive-complexity">递归复杂度</a><a class="course-state available course-note-jump" href="#knowledge?unit=intro&amp;section=recursive-complexity" aria-label="阅读递归复杂度的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=intro&amp;section=space-complexity">空间复杂度</a><a class="course-state available course-note-jump" href="#knowledge?unit=intro&amp;section=space-complexity" aria-label="阅读空间复杂度的笔记">读笔记</a></li></ul></details></article>
+<article class="course-card" aria-labelledby="course-heading-1">
+ <span class="course-number">MODULE 02</span><h2 id="course-heading-1"><a class="course-title-link" href="#knowledge?unit=linear-list">线性表</a></h2><p>顺序表、链表与基本操作</p>
+ <details><summary>查看 8 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=linear-list&amp;section=linear-1">顺序表与基本操作</a><a class="course-state available course-note-jump" href="#knowledge?unit=linear-list&amp;section=linear-1" aria-label="阅读顺序表与基本操作的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=linear-list&amp;section=linear-2">单链表的定义</a><a class="course-state available course-note-jump" href="#knowledge?unit=linear-list&amp;section=linear-2" aria-label="阅读单链表的定义的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=linear-list&amp;section=linked-list-insert">单链表插入</a><a class="course-state available course-note-jump" href="#knowledge?unit=linear-list&amp;section=linked-list-insert" aria-label="阅读单链表插入的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=linear-list&amp;section=linked-list-delete">单链表删除</a><a class="course-state available course-note-jump" href="#knowledge?unit=linear-list&amp;section=linked-list-delete" aria-label="阅读单链表删除的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=linear-list&amp;section=linear-3">双向链表</a><a class="course-state available course-note-jump" href="#knowledge?unit=linear-list&amp;section=linear-3" aria-label="阅读双向链表的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=linear-list&amp;section=circular-linked-list">循环链表</a><a class="course-state available course-note-jump" href="#knowledge?unit=linear-list&amp;section=circular-linked-list" aria-label="阅读循环链表的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=linear-list&amp;section=static-linked-list">静态链表</a><a class="course-state available course-note-jump" href="#knowledge?unit=linear-list&amp;section=static-linked-list" aria-label="阅读静态链表的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=linear-list&amp;section=linear-4">顺序与链式存储比较</a><a class="course-state available course-note-jump" href="#knowledge?unit=linear-list&amp;section=linear-4" aria-label="阅读顺序与链式存储比较的笔记">读笔记</a></li></ul></details></article>
+<article class="course-card" aria-labelledby="course-heading-2">
+ <span class="course-number">MODULE 03</span><h2 id="course-heading-2"><a class="course-title-link" href="#knowledge?unit=stack-queue-array">栈、队列与数组</a></h2><p>栈与队列、应用、特殊矩阵</p>
+ <details><summary>查看 8 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-1">顺序栈与链栈</a><a class="course-state available course-note-jump" href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-1" aria-label="阅读顺序栈与链栈的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-2">共享栈</a><a class="course-state available course-note-jump" href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-2" aria-label="阅读共享栈的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-expression">栈在表达式求值中的应用</a><a class="course-state available course-note-jump" href="#knowledge?unit=stack-queue-array&amp;section=stack-expression" aria-label="阅读栈在表达式求值中的应用的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-3">顺序队列与循环队列</a><a class="course-state available course-note-jump" href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-3" aria-label="阅读顺序队列与循环队列的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-4">链式队列及队列应用</a><a class="course-state available course-note-jump" href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-4" aria-label="阅读链式队列及队列应用的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=stack-queue-array&amp;section=deque">双端队列</a><a class="course-state available course-note-jump" href="#knowledge?unit=stack-queue-array&amp;section=deque" aria-label="阅读双端队列的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-5">数组与特殊矩阵压缩存储</a><a class="course-state available course-note-jump" href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-5" aria-label="阅读数组与特殊矩阵压缩存储的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=stack-queue-array&amp;section=sparse-matrix">稀疏矩阵</a><a class="course-state available course-note-jump" href="#knowledge?unit=stack-queue-array&amp;section=sparse-matrix" aria-label="阅读稀疏矩阵的笔记">读笔记</a></li></ul></details></article>
+<article class="course-card" aria-labelledby="course-heading-3">
+ <span class="course-number">MODULE 04</span><h2 id="course-heading-3"><a class="course-title-link" href="#knowledge?unit=string">串</a></h2><p>字符串、模式匹配与 KMP</p>
+ <details><summary>查看 5 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=string&amp;section=string-1">串的定义及存储</a><a class="course-state available course-note-jump" href="#knowledge?unit=string&amp;section=string-1" aria-label="阅读串的定义及存储的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=string&amp;section=string-operations">串的基本操作</a><a class="course-state available course-note-jump" href="#knowledge?unit=string&amp;section=string-operations" aria-label="阅读串的基本操作的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=string&amp;section=string-2">朴素模式匹配</a><a class="course-state available course-note-jump" href="#knowledge?unit=string&amp;section=string-2" aria-label="阅读朴素模式匹配的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=string&amp;section=string-3">KMP 与 next 数组</a><a class="course-state available course-note-jump" href="#knowledge?unit=string&amp;section=string-3" aria-label="阅读KMP 与 next 数组的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=string&amp;section=kmp-nextval">KMP 的 nextval 优化</a><a class="course-state available course-note-jump" href="#knowledge?unit=string&amp;section=kmp-nextval" aria-label="阅读KMP 的 nextval 优化的笔记">读笔记</a></li></ul></details></article>
+<article class="course-card" aria-labelledby="course-heading-4">
+ <span class="course-number">MODULE 05</span><h2 id="course-heading-4"><a class="course-title-link" href="#knowledge?unit=tree">树与二叉树</a></h2><p>性质、遍历、平衡树与编码</p>
+ <details><summary>查看 9 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=tree&amp;section=tree-1">树与森林的基本概念</a><a class="course-state available course-note-jump" href="#knowledge?unit=tree&amp;section=tree-1" aria-label="阅读树与森林的基本概念的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=tree&amp;section=binary-tree-concepts">二叉树的定义与性质</a><a class="course-state available course-note-jump" href="#knowledge?unit=tree&amp;section=binary-tree-concepts" aria-label="阅读二叉树的定义与性质的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=tree&amp;section=tree-2">二叉树的存储</a><a class="course-state available course-note-jump" href="#knowledge?unit=tree&amp;section=tree-2" aria-label="阅读二叉树的存储的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=tree&amp;section=binary-tree-traversal">二叉树遍历</a><a class="course-state available course-note-jump" href="#knowledge?unit=tree&amp;section=binary-tree-traversal" aria-label="阅读二叉树遍历的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=tree&amp;section=tree-3">线索二叉树</a><a class="course-state available course-note-jump" href="#knowledge?unit=tree&amp;section=tree-3" aria-label="阅读线索二叉树的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=tree&amp;section=tree-4">树与森林的存储及转换</a><a class="course-state available course-note-jump" href="#knowledge?unit=tree&amp;section=tree-4" aria-label="阅读树与森林的存储及转换的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=tree-5">二叉排序树与平衡二叉树</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=tree-5" aria-label="阅读二叉排序树与平衡二叉树的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=tree&amp;section=tree-6">哈夫曼树与编码</a><a class="course-state available course-note-jump" href="#knowledge?unit=tree&amp;section=tree-6" aria-label="阅读哈夫曼树与编码的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=tree&amp;section=tree-7">并查集</a><a class="course-state available course-note-jump" href="#knowledge?unit=tree&amp;section=tree-7" aria-label="阅读并查集的笔记">读笔记</a></li></ul></details></article>
+<article class="course-card" aria-labelledby="course-heading-5">
+ <span class="course-number">MODULE 06</span><h2 id="course-heading-5"><a class="course-title-link" href="#knowledge?unit=graph">图</a></h2><p>遍历、最短路径与关键路径</p>
+ <details><summary>查看 13 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=graph&amp;section=graph-1">图的基本概念</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=graph-1" aria-label="阅读图的基本概念的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=adjacency-matrix">邻接矩阵</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=adjacency-matrix" aria-label="阅读邻接矩阵的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=adjacency-list">邻接表</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=adjacency-list" aria-label="阅读邻接表的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=graph-2">图的遍历概述</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=graph-2" aria-label="阅读图的遍历概述的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=graph-bfs">广度优先搜索（BFS）</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=graph-bfs" aria-label="阅读广度优先搜索（BFS）的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=graph-dfs">深度优先搜索（DFS）</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=graph-dfs" aria-label="阅读深度优先搜索（DFS）的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=graph-3">最小生成树</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=graph-3" aria-label="阅读最小生成树的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=graph-4">最短路径概述</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=graph-4" aria-label="阅读最短路径概述的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=dijkstra">Dijkstra 最短路径</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=dijkstra" aria-label="阅读Dijkstra 最短路径的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=floyd">Floyd 最短路径</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=floyd" aria-label="阅读Floyd 最短路径的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=dag-expressions">有向无环图描述表达式</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=dag-expressions" aria-label="阅读有向无环图描述表达式的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=graph-5">拓扑排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=graph-5" aria-label="阅读拓扑排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=graph&amp;section=graph-6">关键路径</a><a class="course-state available course-note-jump" href="#knowledge?unit=graph&amp;section=graph-6" aria-label="阅读关键路径的笔记">读笔记</a></li></ul></details></article>
+<article class="course-card featured" aria-labelledby="course-heading-6">
+ <span class="course-number">MODULE 07</span><h2 id="course-heading-6"><a class="course-title-link" href="#knowledge?unit=search">查找</a></h2><p>二分查找、散列与树形查找</p>
+ <details><summary>查看 10 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=search&amp;section=search-1">顺序查找</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=search-1" aria-label="阅读顺序查找的笔记">读笔记</a></li>
+<li class="course-topic-ready"><a href="#workbench" data-page-link="workbench">二分查找 →</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=search-2" aria-label="阅读二分查找的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=search-3">分块查找</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=search-3" aria-label="阅读分块查找的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=binary-search-tree">二叉排序树（BST）</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=binary-search-tree" aria-label="阅读二叉排序树（BST）的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=avl-tree">平衡二叉树（AVL）</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=avl-tree" aria-label="阅读平衡二叉树（AVL）的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=red-black-tree">红黑树</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=red-black-tree" aria-label="阅读红黑树的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=search-4">B 树</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=search-4" aria-label="阅读B 树的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=b-plus-tree">B+ 树</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=b-plus-tree" aria-label="阅读B+ 树的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=search-5">散列表及冲突处理</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=search-5" aria-label="阅读散列表及冲突处理的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=search&amp;section=search-6">查找性能分析</a><a class="course-state available course-note-jump" href="#knowledge?unit=search&amp;section=search-6" aria-label="阅读查找性能分析的笔记">读笔记</a></li></ul></details></article>
+<article class="course-card" aria-labelledby="course-heading-7">
+ <span class="course-number">MODULE 08</span><h2 id="course-heading-7"><a class="course-title-link" href="#knowledge?unit=sort">排序</a></h2><p>插入、交换、选择、归并与外部排序</p>
+ <details><summary>查看 12 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=sort&amp;section=sort-1">直接插入排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=sort-1" aria-label="阅读直接插入排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=binary-insertion-sort">折半插入排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=binary-insertion-sort" aria-label="阅读折半插入排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=shell-sort">希尔排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=shell-sort" aria-label="阅读希尔排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=sort-2">冒泡排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=sort-2" aria-label="阅读冒泡排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=quick-sort">快速排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=quick-sort" aria-label="阅读快速排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=sort-3">简单选择排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=sort-3" aria-label="阅读简单选择排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=heap-sort">堆排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=heap-sort" aria-label="阅读堆排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=sort-4">归并排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=sort-4" aria-label="阅读归并排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=sort-5">基数排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=sort-5" aria-label="阅读基数排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=counting-sort">计数排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=counting-sort" aria-label="阅读计数排序的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=sort-6">排序性能与稳定性比较</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=sort-6" aria-label="阅读排序性能与稳定性比较的笔记">读笔记</a></li>
+<li><a href="#knowledge?unit=sort&amp;section=sort-7">外部排序</a><a class="course-state available course-note-jump" href="#knowledge?unit=sort&amp;section=sort-7" aria-label="阅读外部排序的笔记">读笔记</a></li></ul></details></article></div>
+ </section>
+    <section id="workbench" data-page-view="workbench" aria-labelledby="workbench-heading">
+      <header class="page-header"><div><p class="eyebrow">ALGORITHM WORKBENCH</p><h1 id="workbench-heading" tabindex="-1">二分查找</h1><p class="subtitle">把每一次比较，都看清楚。</p></div>
+        <div class="workbench-algorithm" id="algorithm-menu">
+          <button id="algorithm-trigger" type="button" class="secondary" aria-expanded="false" aria-controls="algorithm-chapters">
+            <span>选择算法</span><strong id="algorithm-selection">二分查找</strong><span aria-hidden="true">▾</span>
+          </button>
+          <ul id="algorithm-chapters" class="algorithm-menu-list" aria-label="算法章节" hidden></ul>
+        </div>
+      </header>
+      <div id="g-summary" class="uf-summary" hidden><p id="g-summary-text"></p><button id="g-edit" type="button" class="secondary" aria-controls="g-fields">编辑输入</button></div>
+      <div id="tree-summary" class="uf-summary" hidden><p id="tree-summary-text"></p><button id="tree-edit" type="button" class="secondary">编辑输入</button></div>
+      <div id="c-summary" class="uf-summary" hidden><p id="c-summary-text"></p><button id="c-edit" type="button" class="secondary">编辑输入</button></div>
+      <div id="uf-summary" class="uf-summary" hidden><p id="uf-summary-text"></p><button id="uf-edit" type="button" class="secondary">编辑输入</button></div>
+      <form id="run-form" class="input-panel" aria-label="创建算法运行">
+        <label class="array-field" for="arrInput"><span id="array-label">有序数组</span><input id="arrInput" name="array" type="text" autocomplete="off" placeholder="例如：1, 3, 5, 7, 9" aria-describedby="input-help msgBox"></label>
+        <label id="target-field" for="targetInput">目标值<input id="targetInput" name="target" type="text" inputmode="numeric" autocomplete="off" placeholder="例如：7" aria-describedby="msgBox"></label>
+        <label id="g-mode-field" for="g-mode" hidden>执行方式<select id="g-mode"></select></label>
+        <div id="g-fields" hidden>
+          <label for="g-primary"><span id="g-primary-label"></span><textarea id="g-primary" spellcheck="false" aria-describedby="g-help"></textarea></label>
+          <label id="g-secondary-field" for="g-secondary"><span id="g-secondary-label"></span><textarea id="g-secondary" rows="4" spellcheck="false" aria-describedby="g-help"></textarea></label>
+          <p id="g-help" class="muted"></p>
+        </div>
+        <div id="tree-fields" hidden>
+          <section id="tree-node-step">
+            <label for="tree-nodes">第 1 步 · 填写节点<input id="tree-nodes" placeholder="例如：A, B, C, D" autocomplete="off"></label>
+            <p id="tree-count" class="muted">共 0 个节点（最多 64 个，留空表示空树）</p>
+            <button id="tree-next" type="button">下一步</button>
+          </section>
+          <section id="tree-child-step" hidden>
+            <label for="tree-root">第 2 步 · 选择根节点<select id="tree-root"></select></label>
+            <p id="tree-links-help" class="muted">为每个节点选择左右孩子，空孩子留空。所有节点须能从根到达，不能有环或共享孩子。</p>
+            <div id="tree-children"></div>
+            <button id="tree-back" type="button" class="secondary">上一步</button>
+          </section>
+        </div>
+        <div id="c-fields" hidden>
+          <section id="c-data-step">
+            <label for="c-data"><span id="c-data-label"></span><textarea id="c-data" rows="2" spellcheck="false"></textarea></label>
+            <label id="c-param-field" for="c-param"><span id="c-param-label"></span><input id="c-param" type="number" step="1"></label>
+            <p id="c-help" class="muted"></p>
+            <label id="d-target-field" for="d-target" hidden>查询值（可选）<input id="d-target" placeholder="留空则只插入"></label>
+            <button id="c-next" type="button">下一步</button>
+          </section>
+          <section id="c-query-step" hidden>
+            <label for="c-queries"><span id="data-query-label">第 2 步 · 查询值（可选）</span><input id="c-queries" placeholder="逗号分隔，留空则只建树"></label>
+            <button id="c-back" type="button" class="secondary">上一步</button>
+          </section>
+        </div>
+        <div id="uf-fields" hidden>
+          <section id="uf-elements-step">
+            <label for="uf-elements">第 1 步 · 填写元素<input id="uf-elements" autocomplete="off" placeholder="例如：A, B, C, D"></label>
+            <p id="uf-count" class="muted" aria-live="polite">共 0 个元素</p>
+            <button id="uf-next" type="button">下一步</button>
+          </section>
+          <section id="uf-operations-step" hidden>
+            <p id="uf-elements-summary" class="muted"></p>
+            <p class="muted">第 2 步 · 添加合并或查找操作，按从上到下的顺序执行。最多 60 个操作。</p>
+            <div id="uf-operations"></div>
+            <button id="uf-add" type="button" class="secondary">＋ 添加操作</button>
+            <button id="uf-back" type="button" class="secondary">上一步</button>
+          </section>
+        </div>
+        <div id="bfs-run-summary" hidden>
+          <p id="bfs-run-detail"></p>
+          <button id="bfs-edit" type="button" class="secondary" aria-controls="bfs-fields">编辑输入</button>
+        </div>
+        <div id="bfs-fields" hidden>
+          <section id="bfs-vertices" aria-label="填写顶点">
+            <label for="bfs-nodes">第 1 步 · 填写顶点<input id="bfs-nodes" type="text" autocomplete="off" placeholder="例如：A, B, C" aria-describedby="bfs-count msgBox"></label>
+            <p id="bfs-count" class="muted" aria-live="polite">共 0 个顶点</p>
+          </section>
+          <section id="bfs-connections" aria-label="填写边和起点" hidden>
+            <p id="bfs-summary" class="muted"></p>
+            <div class="bfs-row">
+              <p id="graph-fixed-direction" class="muted" hidden></p>
+              <label id="graph-direction-field">图类型<select id="bfs-directed"><option value="false">无向图</option><option value="true">有向图</option></select></label>
+              <label id="graph-start-field">起点<select id="bfs-start"></select></label>
+            </div>
+            <p id="graph-edge-help" class="muted"></p>
+            <div id="bfs-edges"></div>
+            <button id="bfs-add-edge" type="button" class="secondary">＋ 添加一条边</button>
+          </section>
+        </div>
+        <div id="plus-input-fields" hidden>
+          <label for="plus-sample">示例<select id="plus-sample"></select></label>
+          <label for="plus-variant">变体<select id="plus-variant"></select></label>
+          <label class="plus-input-label" for="plus-input">示例输入（可直接修改，改完点「开始分析」）<textarea id="plus-input" rows="4" spellcheck="false" aria-describedby="plus-help"></textarea></label>
+          <p id="plus-help" class="muted">正在载入示例…</p>
+        </div>
+        <div class="input-actions"><button id="fillDemo" type="button" class="secondary">↻ 填入示例</button><button id="bfs-back" type="button" class="secondary" hidden>上一步</button><button id="bfs-next" type="button" hidden>下一步</button><button id="export-animation" type="button" class="secondary" hidden>导出动画</button><button id="startBtn" type="submit">开始分析</button></div>
+        <p id="input-help" class="muted">最多 100 个非递减安全整数，逗号分隔；留空为空数组。允许负数和重复值。</p>
+        <div id="custom-code-fields" hidden>
+          <label for="custom-sample">示例<select id="custom-sample"></select></label>
+          <label for="code-language">编译语言<select id="code-language"><option value="c">C</option><option value="cpp">C++</option></select></label>
+          <label for="code-input">你的代码<textarea id="code-input" rows="12" maxlength="20000" spellcheck="false" aria-describedby="code-help"></textarea></label>
+          <p id="code-help" class="muted">只写函数：void sort(int a[], int n) { … }；或写整程序（含 int main）。可用库：stdio.h / stdlib.h / limits.h / string.h / math.h / ctype.h / assert.h / time.h / stdbool.h / stdint.h（C++ 另有 cstdio、cstdlib；STL 不支持）。点击「填入示例」查看写法。</p>
+          <div id="detect-panel" aria-live="polite"></div>
+        </div>
+        <p id="msgBox" role="status" aria-live="polite"></p>
+      </form>
+      <div class="workspace">
+        <section id="code-panel" class="panel code-region" aria-labelledby="code-title">
+          <header class="panel-heading"><h2 id="code-title"><span aria-hidden="true">‹/›</span> 代码与变量</h2><span id="source-version" class="muted">C/C++</span></header>
+          <div id="source-file" class="source-file">binary_search.cpp</div><ol id="code-lines" class="source-lines" aria-label="C/C++ 展示代码"><li>开始分析后显示对应源码。</li></ol>
+          <div class="variable-panel"><div class="variable-heading"><h3>当前变量</h3><span>随步骤同步</span></div><dl class="variables"><div><dt>left</dt><dd id="varLeft">—</dd></div><div><dt>right</dt><dd id="varRight">—</dd></div><div><dt>mid</dt><dd id="varMid">未计算</dd></div><div><dt>A[mid]</dt><dd id="varValue">—</dd></div></dl></div>
+        </section>
+        <section class="visualization-region" aria-label="执行过程"><h2 id="viz-title" class="sr-only">执行过程</h2><span id="stepText" class="sr-only">尚未开始</span><div id="visualization-panel" tabindex="0" aria-label="数组动画，可用左右方向键单步操作"></div><p id="step-description" class="sr-only" aria-live="polite"></p></section>
+      </div>
+    </section>
+    <section id="knowledge" data-page-view="knowledge" aria-labelledby="knowledge-heading" hidden>
+      <header class="page-header">
+        <div><p class="eyebrow">STUDY NOTES</p><h1 id="knowledge-heading" tabindex="-1">学习笔记</h1></div>
+        <a class="secondary page-link" href="#catalog" data-page-link="catalog">回课程目录 →</a>
+      </header>
+      <label class="note-picker" for="note-unit">选择单元
+        <select id="note-unit">
+          <option value="">请选择单元</option>
+          <option value="intro">第一章 · 数据结构概述</option>
+          <option value="linear-list">第二章 · 线性表</option>
+          <option value="stack-queue-array">第三章 · 栈、队列与数组</option>
+          <option value="string">第四章 · 串</option>
+          <option value="tree">第五章 · 树与二叉树</option>
+          <option value="graph">第六章 · 图</option>
+          <option value="search">第七章 · 查找</option>
+          <option value="sort">第八章 · 排序</option>
+        </select>
+      </label>
       <p id="note-status" role="status" hidden></p>
-      <article id="note-content" class="note-content" aria-label="单元笔记" hidden></article>
-    </section>
-    <section id="practice" data-page-view="practice" aria-labelledby="practice-heading" hidden>
-      <header class="page-header"><div><p class="eyebrow">THINK BEFORE THE NEXT STEP</p><h1 id="practice-heading" tabindex="-1">过程练习</h1><p class="subtitle">先读清题目情境，再预测下一步。</p></div><a class="secondary page-link" href="#records" data-page-link="records">查看错题与记录 →</a></header>
-      <section id="exercise-panel" class="panel exercise-region" aria-labelledby="exercise-title"><h2 id="exercise-title">二分查找过程题</h2><p id="exercise-context">当前无工作台运行，可独立完成固定题练习。</p><div id="exercise-mount"></div></section>
-    </section>
-    <section id="records" data-page-view="records" aria-labelledby="records-heading" hidden>
-      <header class="page-header"><div><p class="eyebrow">REFLECT & TRY AGAIN</p><h1 id="records-heading" tabindex="-1">错题与记录</h1><p class="subtitle">回顾困惑，记录每一次进步。</p></div><a class="secondary page-link" href="#practice" data-page-link="practice">去做一道题 →</a></header>
-      <section class="panel records-panel"><div id="records-mount"></div></section>
-    </section>
-    </main>
-  </div>
-  <button id="tutor-toggle" class="tutor-ball" type="button" aria-label="打开步骤辅导" aria-expanded="false" aria-controls="tutor-window" title="理解这一步"><span aria-hidden="true">✦</span><span>问一步</span></button>
-  <aside id="tutor-window" class="tutor-window" role="dialog" aria-labelledby="tutor-title" hidden>
-    <header class="tutor-heading" data-tutor-drag><div><p class="eyebrow">STEP TUTOR</p><h2 id="tutor-title">理解这一步</h2></div><button id="tutor-close" class="icon-button" type="button" aria-label="收起步骤辅导" title="收起">−</button></header>
-    <div id="tutor-chat-view" class="tutor-view"><p class="tutor-subtitle">先观察变化，再问为什么。</p><div class="thought-card"><b>试着想一想</b><p id="tutor-prompt">二分查找为什么要求数组有序？</p></div><div id="agent-panel" class="chat-container embedded"></div><a class="tutor-practice" href="#practice" data-page-link="practice">做一道过程题 →</a></div>
-  </aside>
-  <script type="module" src="/src/app.js"></script>
-</body>
-</html>
+      <button class="note-top" id="note-top" type="button" hidden>回到顶部 ↑</button>
+      <div class="note-layout">
+        <article id="note-content" class="note-content" aria-label="单元笔记" hidden></article>
+        <aside id="note-toc" class="note-toc" aria-label="本单元目录" hidden></aside>
+      </div>
+    </section>
+    <section id="practice" data-page-view="practice" aria-labelledby="practice-heading" hidden>
+      <header class="page-header"><div><p class="eyebrow">THINK BEFORE THE NEXT STEP</p><h1 id="practice-heading" tabindex="-1">过程练习</h1><p class="subtitle">先读清题目情境，再预测下一步。</p></div><a class="secondary page-link" href="#records" data-page-link="records">查看错题与记录 →</a></header>
+      <section id="exercise-panel" class="panel exercise-region" aria-labelledby="exercise-title"><h2 id="exercise-title">二分查找过程题</h2><p id="exercise-context">当前无工作台运行，可独立完成固定题练习。</p><div id="exercise-mount"></div></section>
+    </section>
+    <section id="records" data-page-view="records" aria-labelledby="records-heading" hidden>
+      <header class="page-header"><div><p class="eyebrow">REFLECT & TRY AGAIN</p><h1 id="records-heading" tabindex="-1">错题与记录</h1><p class="subtitle">回顾困惑，记录每一次进步。</p></div><a class="secondary page-link" href="#practice" data-page-link="practice">去做一道题 →</a></header>
+      <section class="panel records-panel"><div id="records-mount"></div></section>
+    </section>
+    </main>
+  </div>
+  <button id="tutor-toggle" class="tutor-ball" type="button" aria-label="打开步骤辅导" aria-expanded="false" aria-controls="tutor-window" title="理解这一步"><span aria-hidden="true">✦</span><span>问一步</span></button>
+  <aside id="tutor-window" class="tutor-window" role="dialog" aria-labelledby="tutor-title" hidden>
+    <header class="tutor-heading" data-tutor-drag><div><p class="eyebrow">STEP TUTOR</p><h2 id="tutor-title">理解这一步</h2></div><button id="tutor-close" class="icon-button" type="button" aria-label="收起步骤辅导" title="收起">−</button></header>
+    <div id="tutor-chat-view" class="tutor-view"><p class="tutor-subtitle">先观察变化，再问为什么。</p><div class="thought-card"><b>试着想一想</b><p id="tutor-prompt">二分查找为什么要求数组有序？</p></div><div id="agent-panel" class="chat-container embedded"></div><a class="tutor-practice" href="#practice" data-page-link="practice">做一道过程题 →</a></div>
+  </aside>
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

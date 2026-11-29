@@ -62,7 +62,6 @@ async function explain(parsedBody, ctx = {}) {
 
   const run = getRun(runId);
   if (!run) return { status: 404, body: { error: { code: 'RUN_NOT_FOUND', message: 'run 不存在或已过期，请重新运行算法' } } };
-  if (run.algorithm === 'custom-array') return { status: 400, body: { error: { code: 'INVALID_INPUT', message: '自定义代码运行暂未接入步骤问答。' } } };
   
   const steps = Array.isArray(run.steps) ? run.steps : [];
   if (idx >= steps.length) return { status: 400, body: { error: { code: 'STEP_OUT_OF_RANGE', message: `stepIndex 越界` } } };
@@ -93,7 +92,10 @@ async function explain(parsedBody, ctx = {}) {
   const tree = run.algorithm === 'binary-tree-level-order';
   const bst = run.algorithm === 'binary-search-tree';
   const uf = run.algorithm === 'union-find';
-  const stepRefs = uf || c || g
+  const customCode = run.algorithm === 'custom-array';
+  const stepRefs = customCode
+    ? [{ runId, stepIndex: idx, algorithm: run.algorithm, event: ev, description: step.description, lineId: step.lineId, layers: step.layers || [] }]
+    : uf || c || g
     ? [{ runId, stepIndex: idx, algorithm: run.algorithm, event: ev, variables: step.variables }]
     : search
     ? [{ runId, stepIndex: idx, algorithm: run.algorithm, event: ev, target, array: arr, variables: step.variables }]
@@ -134,7 +136,22 @@ async function explain(parsedBody, ctx = {}) {
   const prefix = '[Mock开发模式] ';
   let answer = '';
 
-  if (bst) {
+  if (run.algorithm === 'custom-array') {
+    /* 讲事实：这一行执行了哪条源码、这一步画出来的结构里有什么。不做执行语义的再推断。 */
+    const lineText = (Array.isArray(run.sourceLines) ? run.sourceLines : [])
+      .find((line) => String(line.lineId) === String(step.lineId))?.text ?? '';
+    const layers = (step.layers || []).map((layer) => {
+      const bits = [];
+      if (Array.isArray(layer.labels)) bits.push('[' + layer.labels.join(', ') + ']');
+      else if (layer.nodeCount != null) bits.push(layer.nodeCount + ' 个结点');
+      if (layer.edgeCount != null) bits.push(layer.edgeCount + ' 条边');
+      return (layer.title || layer.id) + (bits.length ? '：' + bits.join('，') : '');
+    });
+    answer = prefix + '自定义代码第 ' + (stepNo + 1) + ' 步。' + (step.description || '');
+    if (lineText) answer += ' 这一步执行的是：' + lineText.trim();
+    if (level >= 2 && layers.length) answer += ' 这一步画出来的结构 —— ' + layers.join('；') + '。';
+    if (level === 3 && steps[idx + 1]) answer += ' 下一步：' + (steps[idx + 1].description || '');
+  } else if (bst) {
     answer = prefix + '二叉排序树第 ' + (stepNo + 1) + ' 步。' + step.description;
     const { nodes, path, operation } = step.variables;
     if (level >= 2 && operation) {

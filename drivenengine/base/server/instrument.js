@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 /**
  * instrument.js -- 把 C/C++ 源码改写成"可跟踪"版本
  *
@@ -88,7 +88,8 @@ function parseFieldDecls(text, selfNames) {
 function parseStructs(codeLines) {
   const structs = [];
   for (let i = 0; i < codeLines.length; i++) {
-    const m = codeLines[i].match(/\b(struct|union)\s+([A-Za-z_]\w*)?\s*\{/);
+    /* C++ 的 class 与 struct 在这里等价（只是默认可见性不同），一起认才能画 Tries / 链表类 */
+      const m = codeLines[i].match(/\b(struct|union|class)\s+([A-Za-z_]\w*)?\s*\{/);
     if (!m) continue;
     const tag = m[2] || ('anon' + i);
     let j = i, depth = 0, bodyStart = -1, end = -1;
@@ -105,13 +106,25 @@ function parseStructs(codeLines) {
     const alias = after ? after[1] : null;
     const selfNames = new Set([tag, alias].filter(Boolean));
     const fields = [];
+    /* 类体里除了数据成员，还有 public:/private: 与**成员函数体**。
+       早期把函数体里的局部变量（i / j …）也当成字段，dump 代码就会去访问 p->i，
+       插桩版直接编不过（表现是"回退到 no-dump，图上什么都没有"）。
+       所以：只取类体第一层的声明，跳过访问修饰符与含函数体的行。 */
+    let memberDepth = 0;
     for (let k = bodyStart; k <= end; k++) {
       let seg = codeLines[k];
       if (k === bodyStart) seg = seg.slice(seg.indexOf('{') + 1);
       if (k === end) seg = seg.slice(0, seg.lastIndexOf('}'));
-      for (const piece of seg.split(';')) {
-        for (const f of parseFieldDecls(piece, selfNames)) fields.push(f);
+      const trimmed = seg.trim();
+      const opens = (seg.match(/\{/g) || []).length;
+      const closes = (seg.match(/\}/g) || []).length;
+      if (memberDepth === 0 && trimmed && !/^(?:public|private|protected)\s*:/.test(trimmed) && !/\(/.test(seg)) {
+        for (const piece of seg.split(';')) {
+          for (const f of parseFieldDecls(piece, selfNames)) fields.push(f);
+        }
       }
+      memberDepth += opens - closes;
+      if (memberDepth < 0) memberDepth = 0;
     }
     if (!fields.length) continue;
     const selfFields = fields.filter(f => f.self);                 // 所有自引用字段（含指针数组）
@@ -151,13 +164,26 @@ function parseStructs(codeLines) {
   return structs;
 }
 
-/** 找函数定义（名字 + 函数体行区间） */
-function parseFunctions(codeLines, structRanges) {
+/** 找函数定义（名字 + 函数体行区间）
+ *
+ * `inClass` 传 true 时，**类/结构体里定义的成员函数**也要找到（`Trie::insert` 那种写法，
+ * 以及直接写在 class 里的 `void insert(...) { ... }`）。
+ * 为什么必须找：以前整个结构体区间一律跳过，于是成员函数体里的语句一条都不插桩 ——
+ * 力扣那种 `class Trie { ... void insert(...) {...} }` 跑出来只有 main 里的一次 dump，
+ * 屏幕上就是一张永远不变的图（"空空如也"的根因）。
+ */
+function parseFunctions(codeLines, structRanges, depthAt) {
   const inStruct = (i) => structRanges.some(r => i >= r.start && i <= r.end);
+  /** 这一行是不是类的"直接子层"（= 成员函数签名所在层，而不是函数体内部） */
+  const atClassBody = (i) => {
+    const r = structRanges.find((x) => i >= x.start && i <= x.end);
+    if (!r || !depthAt) return false;
+    return depthAt[i] === depthAt[r.start] + 1;
+  };
   const fns = [];
   const skipKw = /^(if|for|while|switch|return|else|do|case|default|typedef|struct|union|enum|sizeof|goto|break|continue)\b/;
   for (let i = 0; i < codeLines.length; i++) {
-    if (inStruct(i)) continue;
+    if (inStruct(i) && !atClassBody(i)) continue;
     const line = codeLines[i];
     if (!line.match(/\([^;]*\)\s*\{?\s*$/) && !line.match(/\([^;]*\)\s*$/)) continue;
     if (line.trim().startsWith('#') || skipKw.test(line.trim())) continue;
@@ -185,7 +211,13 @@ function parseFunctions(codeLines, structRanges) {
     }
     if (end < 0) continue;
     const params = (line.match(/\(([^)]*)\)/) || [])[1] || '';
-    fns.push({ name: nm[1], start: i, bodyLine, end, params: params.trim(), ret: line.split(nm[1])[0].trim() });
+    /* 成员函数记下"属于哪个类/结构体"：这样函数体里就能用 `this` 把整个对象 dump 出来
+       （`class Trie` 的 insert 里，`this` 就是根结点 —— 不 dump 它，插入过程中根本看不到整棵树） */
+    const owner = structRanges.find((r) => i >= r.start && i <= r.end);
+    fns.push({
+      name: nm[1], start: i, bodyLine, end, params: params.trim(), ret: line.split(nm[1])[0].trim(),
+      owner: owner ? owner.ref : null,
+    });
     i = end;
   }
   return fns;
@@ -314,12 +346,67 @@ function declWithInit(t, types) {
   return !!m && types.has(m[1]);
 }
 
-/** 解析声明语句里的变量 */
-function parseDecl(line, structs) {
+/** 这个声明符本身有没有初始化器？`int a[2], b[2] = {1,2};` → a 没有、b 有。
+ *  评审报告 §3.4：不能只看整行有没有等号 —— 同行里别的变量带初始化器，会把没有的也当已初始化
+ *  （实测 `int leftMax[32], rightMax[32], ans = 0, i;` 里 leftMax 被当成"已初始化 16 格"，于是裁不掉尾巴）。
+ */
+function declaratorHasInit(lineText, name) {
+  const re = new RegExp('\\b' + name + '\\s*(?:\\[[^\\]]*\\]\\s*)*=(?!=)');
+  return re.test(String(lineText || ''));
+}
+
+/**
+ * `typedef int ElemType;` / `typedef long long ll;` → 别名到内建类型的映射。
+ *
+ * 为什么要有：教材与课程代码里数据元素的类型几乎都写成 typedef 出来的 `ElemType`，
+ * 而下面识别"是不是数值字段/数组"只认内建类型名。不解析别名就有两处静默漏采：
+ *   `ElemType data[SQ_CAPACITY]` → 字段被当成非数值（数组窗 0 格，"顺序表"整卡消失）；
+ *   `ElemType value = 0;`        → 整条声明不认识（取值/查找的中间变量看不到）。
+ * 只认"内建类型 + 单个别名"这一种写法；`typedef struct {…} X;`、`typedef T *P;` 一概不碰。
+ */
+function collectTypedefBase(codeLines) {
+  const map = {};
+  const re = /^\s*typedef\s+((?:(?:unsigned|signed)\s+)?(?:short|long|int|char|float|double|size_t|bool)(?:\s+(?:int|char|long|short|double))?)\s+([A-Za-z_]\w*)\s*;/;
+  for (const l of codeLines) {
+    const m = String(l).match(re);
+    if (m) map[m[2]] = m[1].replace(/\s+/g, ' ').trim();
+  }
+  return map;
+}
+
+/**
+ * 按**顶层**逗号切声明符：`{1, 2, 3}` / `f(a, b)` / `[N, M]` 里的逗号不是分隔符。
+ * 早先直接 `split(',')`，于是 `BlockString S = {NULL, NULL, 0};` 被切成
+ * `S = {NULL` / `NULL` / `0}`，凭空多出名叫 `NULL` 的变量，插桩生成 `NULL.length`，
+ * 插桩版直接编不过（整段降级成 trace-only，屏幕上 0 张卡）。
+ */
+function splitDeclarators(text) {
   const out = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of String(text || '')) {
+    if (ch === '{' || ch === '(' || ch === '[') depth += 1;
+    else if (ch === '}' || ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) { out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
+/** 解析声明语句里的变量 */
+function parseDecl(line, structs, typedefBase) {
+  const out = [];
+  /* 先把 typedef 别名换成内建类型，再做后面的正则匹配（换在星号归一化前后都不行：
+     `ElemType* p` 若先归一化成 `int* p`，下面"类型 + 空格 + 声明符"就匹配不到了）。 */
+  let src = line.trim().replace(/^static\s+/, '');
+  if (typedefBase) {
+    const lead = /^(const\s+)?([A-Za-z_]\w*)\b/.exec(src);
+    if (lead && typedefBase[lead[2]]) src = (lead[1] || '') + typedefBase[lead[2]] + src.slice(lead[0].length);
+  }
   // `int* a = new int[n]` → `int *a = …`：类型与星号之间没有空格时，
   // 下面"类型 + 空格 + 声明符"的正则匹配不到，变量会被整个漏掉。
-  const t = line.trim().replace(/^static\s+/, '').replace(/^const\s+/, '')
+  const t = src.replace(/^const\s+/, '')
     .replace(/\b(unsigned|signed|short|long|int|char|float|double|bool|_Bool|size_t)\s*\*/g, '$1 *');
   const cx = parseCxxDecl(t);
   if (cx) return cx;
@@ -329,7 +416,7 @@ function parseDecl(line, structs) {
   if (am && !/^(?:unsigned|signed|short|long|int|char|float|double|bool|_Bool|size_t|const|static|void|FILE)$/.test(am[1])) {
     const ast = structs.find(s => s.alias === am[1] || s.tag === am[1]);
     if (ast) {
-      for (const d of am[3].split(',')) {
+      for (const d of splitDeclarators(am[3])) {
         const dm = d.trim().match(/^(\*+)?\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)/);
         if (!dm) continue;
         const stars = (am[2] || '').length + (dm[1] || '').length;
@@ -346,7 +433,7 @@ function parseDecl(line, structs) {
   const sm = t.match(/^(struct|union)\s+([A-Za-z_]\w*)\s*(\*+)?\s*(.+);$/);
   if (sm) {
     const st = structs.find(s => s.tag === sm[2] || s.alias === sm[2]);
-    for (const d of sm[4].split(',')) {
+    for (const d of splitDeclarators(sm[4])) {
       const dm = d.trim().match(/^(\*+)?\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)/);
       if (!dm) continue;
       const stars = (dm[1] || sm[3] || '').length;
@@ -360,7 +447,7 @@ function parseDecl(line, structs) {
   const tm = t.match(/^((?:unsigned|signed|short|long|int|char|float|double|bool|_Bool|size_t)(?:\s+(?:int|char|long|short))?)\s+(.+);$/);
   if (!tm) return out;
   const type = tm[1].trim();
-  for (const d of tm[2].split(',')) {
+  for (const d of splitDeclarators(tm[2])) {
     const dm = d.trim().match(/^(\*+)?\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=\s*(.*))?$/);
     if (!dm) continue;
     const isArr = !!dm[3];
@@ -395,6 +482,30 @@ function collectDefines(codeLines) {
       if (d) map[d[1]] = parseInt(d[2], 10);
     }
   }
+  /* `enum { MAX_STR_LEN = 255, BLOCK_SIZE = 4 };` —— 教材里容量常量常写成枚举，
+     不认它的话 `char ch[MAX_STR_LEN + 1]` 的尺寸就是"未知"，整块数组窗都不生成。 */
+  for (const l of codeLines) {
+    const m = String(l).match(/^\s*enum\s*\{([^}]*)\}/);
+    if (!m) continue;
+    for (const part of m[1].split(',')) {
+      const d = part.match(/^\s*([A-Za-z_]\w*)\s*=\s*(\d+)\s*$/);
+      if (d) map[d[1]] = parseInt(d[2], 10);
+    }
+  }
+  return map;
+}
+
+/**
+ * 记录**所有**宏的宏体文本（不要求是数字）。 * 用途：判"下标表达式可证明无副作用"时要看宏会不会展开成函数调用/复合表达式 ——
+ * `#define IDX nextIndex()` 这种在源码里看着像标识符，展开后却有副作用。
+ */
+function collectMacroBodies(codeLines) {
+  const map = {};
+  for (const l of codeLines) {
+    const m = String(l).match(/^\s*#\s*define\s+([A-Za-z_]\w*)(\([^)]*\))?\s*(.*)$/);
+    if (!m) continue;
+    map[m[1]] = m[2] ? '(' + m[2].slice(1) + ' ' + m[3] : m[3];
+  }
   return map;
 }
 
@@ -406,10 +517,220 @@ function arrayDims(txt, defines) {
     const expr = (m[1] || '').trim();
     let v = parseInt(expr, 10);
     if (!Number.isFinite(v) && defines && defines[expr]) v = defines[expr];
+    /* `MAX_STR_LEN + 1`（容量常量加一个空置单元）这种写法：先把已知常量替换成数字，
+       再只有在"纯数字四则运算"时才求值 —— 不做通用表达式求值，不认识就当作尺寸未知。 */
+    if (!Number.isFinite(v) && defines) {
+      const substituted = expr.replace(/[A-Za-z_]\w*/g, (id) => (Number.isFinite(defines[id]) ? String(defines[id]) : id));
+      if (/^[\d\s+\-*/()]+$/.test(substituted)) {
+        const value = Number(new Function('return (' + substituted + ');')());
+        if (Number.isFinite(value)) v = value;
+      }
+    }
     if (!Number.isFinite(v) || v <= 0) return null;   // 尺寸未知 -> 不冒风险生成数组观察
     dims.push(Math.min(v, 16));
   }
   return dims.length ? dims : null;
+}
+
+/**
+ * 下标表达式是否"可证明无副作用"。
+ *
+ * 为什么必须证明：写入标记要在赋值语句**前面**再求值一次下标，如果下标里有函数调用、
+ * 自增自减、赋值或宏展开成调用，就等于把副作用执行了两遍 —— 插桩改变了程序行为。
+ * 实测：`a[nextIndex()] = 7;`（nextIndex 里 cursor++）原程序输出 `1 7 0`，插桩后变成 `2 0 7`。
+ *
+ * 只放行：标识符、数字/字符字面量、`[] () . -> + - * / % & | ^ ~ ! < > ? :` 这些运算符组合，
+ * 并且**任何标识符都不直接跟 `(`**（那可能是函数调用/构造），也不在 #define 里被展开成带括号的表达式。
+ * 拿不准就不发标记（宁可少一条记录，也不能改程序行为）。
+ */
+const PURE_INDEX_CHARS = /^[A-Za-z_0-9\s[\]().+\-*/%&|^~!<>=?:,]*$/;
+function isPurityProvable(expr, macros) {
+  const text = String(expr || '').trim();
+  if (!text) return false;
+  if (!PURE_INDEX_CHARS.test(text)) return false;
+  if (/(\+\+|--|=(?![=])|->\s*\()/.test(text)) return false;
+  /* `f(x)` / `obj.method(x)` / `T(x)` 这类：标识符后面直接跟左括号 → 当作调用，跳过 */
+  const ids = [...text.matchAll(/([A-Za-z_]\w*)\s*\(/g)].map((m) => m[1]);
+  if (ids.length && ids.some((id) => id !== 'sizeof')) return false;
+  const bodies = macros || {};
+  for (const m of text.matchAll(/([A-Za-z_]\w*)/g)) {
+    const body = bodies[m[1]];
+    /* 宏体里只要带括号/自增/赋值，就可能展开成调用或有副作用的表达式 → 不发标记 */
+    if (body != null && /[(){}]|\+\+|--|=(?!=)/.test(String(body))) return false;
+  }
+  return true;
+}
+
+/**
+ * 语句里的**数组写入标记**：`a[i] = …` / `a[i]++` / `++a[i]` / `g[i][j] += …` → W 事件。
+ *
+ * 为什么要它：判断"这格是不是未初始化"以前只能看数值大小（|v| > 1e6 算垃圾），
+ * 合法的大整数（2000000）就被误删了。写入记录是**事实**，不用猜。
+ *
+ * 安全边界（评审报告 P1 第 1 条）：下标必须**可证明无副作用**才发（见 isPurityProvable），
+ * 函数调用、宏展开、自增自减、赋值一律跳过 —— 宁可少一条记录，也不能让插桩改变程序结果。
+ * @returns {string[]} 要插在语句前面的 C 片段
+ */
+function writeMarkCalls(lineNo, text, structArrayFields, defines) {
+  let s = String(text || '').trim().replace(/;$/, '').trim();
+  const prefix = s.match(/^(\+\+|--)(?=\s*[A-Za-z_])/);
+  if (prefix) s = s.slice(prefix[1].length).trim();
+  /* `++a[i]` 剥掉前缀后就没有尾部运算符了，所以"有前缀"时只认赋值目标本身；
+     另外 `a[i].key = …` 这种"结构体数组的字段写入"也要认（目标名拼成 `a.key`）。 */
+  const assign = /^([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)+)\s*(?:\.\s*([A-Za-z_]\w*)\s*)?(?:[-+*/%&|^]?=(?!=)|\+\+|--)/.exec(s);
+  const bare = prefix ? /^([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)+)$/.exec(s) : null;
+  const m = assign || bare;
+  if (!m) return [];
+  const name = m[1];
+  const field = m[3] || null;
+  const idxTexts = [...m[2].matchAll(/\[([^\]]*)\]/g)].map((x) => x[1].trim());
+  if (!idxTexts.length || idxTexts.length > 2) return [];
+  /* 下标必须两处都无副作用：不然"标记一次 + 赋值一次"会把副作用做两遍 */
+  if (!idxTexts.every((t) => isPurityProvable(t, defines))) return [];
+  if (idxTexts.length === 1) {
+    const at = `(int)(${idxTexts[0]})`;
+    /* `a[i].key = x` → 记到字段视图 `a.key` 上（字段伪变量就是按这个名字出层的） */
+    if (field) return [`__avc_w(${lineNo},"${name}.${field}",${at});`];
+    /* `a[j] = a[j + 1]`（整条结构体拷贝）→ 每个字段视图都算被写过 */
+    const fields = structArrayFields && structArrayFields.get(name);
+    if (fields && fields.length) return fields.map((f) => `__avc_w(${lineNo},"${name}.${f}",${at});`);
+    return [`__avc_w(${lineNo},"${name}",${at});`];
+  }
+  return [`__avc_w2(${lineNo},"${name}",(int)(${idxTexts[0]}),(int)(${idxTexts[1]}));`];
+}
+
+/**
+ * 库函数写入：`scanf`、`memcpy/memmove/memset`。
+ *
+ * 为什么必须覆盖：这些写入不经过赋值语句，`W` 标记抓不到；"首次观测"又不算写入。
+ * 但**标多标少**都必须按真实结果来（报告 §3）：
+ *   · `scanf` 用返回值决定"前几项成功"：`scanf("%d %d", &a[0], &a[1])` 输入 `7 x` 只成功 1 项，
+ *     a[1] 仍是未初始化内存 —— 不能两个格子都标已知；全部失败就一个都不标。
+ *   · `memcpy/memset` 按**实际覆盖的完整元素数**标：`sizeof(int)` 是 1 个元素、
+ *     `sizeof(a)` 是整块、`k * sizeof(T)` 是 k 个；算不出来（变量长度）就一个都不标，保持未知。
+ * @returns {{before: string[], after: string[]}} before 插在语句前，after 插在语句后
+ */
+function libWriteCalls(lineNo, text, dimsOf, macroBodies) {
+  const s = String(text || '');
+  const before = [];
+  const after = [];
+  const seen = new Set();
+
+  /* ---- scanf / fscanf：按**整次调用的转换序号**标记（报告 §1） ---- */
+  const scan = /\b(scanf|fscanf)\s*\(/.exec(s);
+  if (scan) {
+    const open = scan.index + scan[0].length - 1;
+    const close = matchParen(s, open);
+    if (close >= 0) {
+      const args = splitTopLevel(s.slice(open + 1, close), ',');
+      /* fscanf 的第 1 个参数是 FILE*，格式串在第 2 个；scanf 在第 1 个 */
+      const fmtIndex = scan[1] === 'fscanf' ? 1 : 0;
+      const fmtText = String(args[fmtIndex] || '').trim();
+      const fmt = /^"((?:[^"\\]|\\.)*)"$/.exec(fmtText);
+      const conversions = fmt ? countScanfConversions(fmt[1]) : null;   // null = 格式串不是字面量，无法可靠识别
+      if (conversions != null) {
+        const targets = args.slice(fmtIndex + 1);
+        /* 有序目标表：每个"会计入返回值"的转换对应一个参数（标量也要占位，报告明确要求保留位置） */
+        let ord = 0;
+        for (let i = 0; i < conversions.length; i++) {
+          if (conversions[i] === 'suppressed') continue;                // %*d 不消耗参数、不计入返回值
+          ord += 1;
+          const arg = String(targets[i] || '').trim();
+          const ref = /^&\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)+)$/.exec(arg);
+          if (!ref) continue;                                          // 标量目标：占位但不发标记
+          const name = ref[1];
+          const idxTexts = [...ref[2].matchAll(/\[([^\]]*)\]/g)].map((x) => x[1].trim());
+          if (!idxTexts.length || idxTexts.length > 2) continue;
+          if (!idxTexts.every((t) => isPurityProvable(t, macroBodies))) continue;
+          /* 参数顺序必须与运行时签名一致：__avc_swo(okCount, ord, name, idx) */
+          if (idxTexts.length === 1) after.push(`__avc_swo(COUNT,${ord},"${name}",(int)(${idxTexts[0]}));`);
+          else after.push(`__avc_swo2(COUNT,${ord},"${name}",(int)(${idxTexts[0]}),(int)(${idxTexts[1]}));`);
+        }
+        /* 返回值的来源：
+           · 裸 `scanf(...)` → 整句包成 `int _avc_sc = (scanf(...));` 拿返回值（只求值一次）
+           · `read = scanf(...)` → 语句之后 read 就是返回值
+           · 其它（在 if 条件里等）→ 证明不了，不标（保持未知） */
+        const assigned = /^([A-Za-z_]\w*)\s*=\s*(?:scanf|fscanf)\s*\(/.exec(s);
+        const bare = /^(?:scanf|fscanf)\s*\(/.test(s);
+        const countExpr = assigned ? assigned[1] : (bare ? '_avc_sc' : null);
+        if (!countExpr) after.length = 0;
+        else for (let i = 0; i < after.length; i++) after[i] = after[i].replace('COUNT', countExpr);
+      }
+    }
+  }
+
+  /* ---- memcpy / memmove / memset：按覆盖的完整元素数标记 ---- */
+  for (const call of s.matchAll(/\b(memcpy|memmove|memset)\s*\(\s*&?\s*([A-Za-z_]\w*)\s*[,)]/g)) {
+    const name = call[2];
+    const dims = dimsOf && dimsOf.get(name);
+    if (!dims || !dims.length) continue;
+    const open = s.indexOf('(', call.index);
+    const close = open >= 0 ? matchParen(s, open) : -1;
+    if (close < 0) continue;
+    const args = s.slice(open + 1, close).split(',');
+    /* memset 的尺寸是第 3 个参数，memcpy/memmove 是第 3 个（dest,src,n） */
+    const sizeText = (args[2] || '').trim();
+    const count = copyElementCount(sizeText, name, dims);
+    if (count == null) continue;                       // 算不出来 → 一格都不标，保持未知
+    const key = name + '|copy';
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (count >= dims[0] && dims.length === 1) { after.push(`__avc_init(${lineNo},"${name}",${dims[0]});`); continue; }
+    if (dims.length === 2) {
+      /* 二维：按**线性元素下标**逐格映射成行列（报告 §2）。
+         以前把"覆盖元素数"向上取整成行数、再把整行都标成已写，
+         于是 `memcpy(g, b, sizeof(int))` 会把第一行两格都标已知。 */
+      const cols = dims[1] || 1;
+      const total = dims[0] * cols;
+      if (count >= total) { after.push(`__avc_init2(${lineNo},"${name}",${dims[0]},${dims[1]});`); continue; }
+      for (let i = 0; i < Math.min(count, total); i++) {
+        after.push(`__avc_w2(${lineNo},"${name}",${Math.floor(i / cols)},${i % cols});`);
+      }
+      continue;
+    }
+    for (let i = 0; i < Math.min(count, dims[0]); i++) after.push(`__avc_w(${lineNo},"${name}",${i});`);
+  }
+  return { before, after };
+}
+
+/**
+ * `sizeof(a)` / `sizeof(int)` / `k * sizeof(T)` / `sizeof(T) * k` → 覆盖了几个完整元素。
+ * 算不出来（含变量长度、或 size 不是 sizeof 形式）返回 null。
+ */
+function copyElementCount(sizeText, name, dims) {
+  const t = String(sizeText || '').trim();
+  if (!t) return null;
+  if (new RegExp('^sizeof\\s*\\(?\\s*' + name + '\\b').test(t)) {
+    /* 整块：1D 就是采样长度，2D 是 rows*cols */
+    return dims.length >= 2 ? dims[0] * dims[1] : dims[0];
+  }
+  const single = /^sizeof\s*\(\s*[A-Za-z_][\w\s*]*\s*\)$/.test(t) || /^sizeof\s+[A-Za-z_]\w*$/.test(t);
+  if (single) return 1;                                  // sizeof(int) → 一个元素
+  const kTimes = /^(\d+)\s*\*\s*sizeof\s*\(?/.exec(t) || /^sizeof\s*\(?[^)]*\)?\s*\*\s*(\d+)$/.exec(t);
+  if (kTimes) return Number(kTimes[1]);
+  return null;
+}
+
+/**
+ * 数一次 scanf 里的转换项（按顺序）：返回数组，每项是 'normal' 或 'suppressed'（`%*d`）。
+ * 返回 null 表示格式串无法可靠解析（非字面量 / 含 `%%` 以外无法识别的东西也不必怕，`%%` 直接跳过）。
+ * 只有"会计入返回值"的转换才消耗参数并对齐序号（报告 §1：标量目标也要占位）。
+ */
+function countScanfConversions(format) {
+  const out = [];
+  const text = String(format || '');
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '%') continue;
+    i += 1;
+    if (text[i] === '%') continue;                 // %% 字面量，不消耗参数
+    let suppressed = false;
+    if (text[i] === '*') { suppressed = true; i += 1; }
+    /* 跳过标志/宽度/长度修饰，直到拿到转换字符 */
+    while (i < text.length && /[-+ #0-9.hlLjzt]/.test(text[i])) i += 1;
+    if (i >= text.length) break;
+    out.push(suppressed ? 'suppressed' : 'normal');
+  }
+  return out;
 }
 
 function watchCalls(line, v) {
@@ -418,14 +739,56 @@ function watchCalls(line, v) {
   const q = (s) => '"' + s + '"';
   // 结构体字段（S.data / S.top）：显示名带前缀，取值表达式走 `S.字段`
   const expr = v.fieldOf ? (v.fieldOf + '.' + v.fieldName) : n;
-  if (v.kind === 'i') return [`__avc_vi(${L},${q(n)},(long)(${expr}));`];
-  if (v.kind === 'd') return [`__avc_vd(${L},${q(n)},(double)(${expr}));`];
+  /* 声明记录：带初始化器 → "每格都已有值"；没有初始化器 → "写之前都是未知"。
+     折叠层据此判断"未初始化"，不再靠数值大小猜（合法的大整数不会被当垃圾）。
+     声明行本身不插桩（C89 保证），所以这条标记挂在紧随其后的语句上，重复发也无害（幂等）。 */
+  const initMark = (dims) => {
+    if (!dims) return [];
+    /* 结构体字段伪变量（`s.data`）不发：它们的写入发生在**成员函数里**（那时只有裸名字 `data`），
+       名字对不上，发"未初始化"记录只会把好好的字段全打成未知。字段的初始化交给构造函数。 */
+    if (v.fieldOf) return [];
+    /* 全局 / static 存储期：C 规则保证隐式零初始化 → 全部格子都算已初始化。
+       以前只看"声明行有没有等号"，于是 `int a[3];`（全局）明明是 0 0 0 却被标成三个未知。 */
+    if (v.staticStorage) return dims.length === 1
+      ? [`__avc_init(${L},${q(n)},${dims[0]});`]
+      : [`__avc_init2(${L},${q(n)},${dims[0]},${dims[1]});`];
+    if (!v.hasInit) return [`__avc_uninit(${L},${q(n)});`];
+    /* 字符串字面量初始化的字符数组（`char s[] = "hi";`）单独标：只有这种才允许按 '\0' 裁尾巴，
+       二进制字符数组里的 0 是数据，不能删（评审报告 §4）。 */
+    if (dims.length === 1) {
+      return [v.stringInit ? `__avc_initstr(${L},${q(n)},${dims[0]});` : `__avc_init(${L},${q(n)},${dims[0]});`];
+    }
+    if (dims.length >= 2) return [`__avc_init2(${L},${q(n)},${dims[0]},${dims[1]});`];
+    return [];
+  };
+  if (v.kind === 'i') {
+    /* 结构体数组字段视图：继承所属对象的初始化信息（有初始化器 → 已初始化；没有 → 未知） */
+    const marks = v.uninitView
+      ? [`__avc_uninit(${L},${q(v.viewBase || n)});`]
+      : (v.hasInit && v.fieldCount ? [`__avc_init(${L},${q(v.viewBase || n)},${v.fieldCount});`] : []);
+    return [...marks, `__avc_vi(${L},${q(n)},(long)(${expr}));`];
+  }
+  if (v.kind === 'd') {
+    const marks = v.uninitView
+      ? [`__avc_uninit(${L},${q(v.viewBase || n)});`]
+      : (v.hasInit && v.fieldCount ? [`__avc_init(${L},${q(v.viewBase || n)},${v.fieldCount});`] : []);
+    return [...marks, `__avc_vd(${L},${q(n)},(double)(${expr}));`];
+  }
   if (v.kind === 's') {
     // 字符数组：既发整串（变量窗可读），也发逐下标（数组窗要按 a[i] 聚格）
-    const calls = [`__avc_vs(${L},${q(n)},${expr});`];
-    if (v.dims && v.dims.length) {
+    /* 逐下标发的是**字符**（类型标记 'c'）：只看数字的话，`"hello"` 会画成
+       104/101/108/108/111，学生根本认不出这是字符串。类型标记来自声明，不是猜的。 */
+    const calls = [...initMark(v.dims), `__avc_vs(${L},${q(n)},${expr});`];
+    if (v.dims && v.dims.length === 1) {
       for (let i = 0; i < v.dims[0]; i++) {
-        calls.push(`__avc_vi(${L},${q(n + '[' + i + ']')},(long)(unsigned char)(${expr}[${i}]));`);
+        calls.push(`__avc_aic(${L},${q(n)},${i},(long)(unsigned char)(${expr}[${i}]));`);
+      }
+    } else if (v.dims && v.dims.length >= 2) {
+      /* 二维字符数组（棋盘/迷宫）：必须发 `g[i][j]`，只发 `g[i]` 是把整行指针当字符，纯错误数据 */
+      for (let i = 0; i < v.dims[0]; i++) {
+        for (let j = 0; j < v.dims[1]; j++) {
+          calls.push(`__avc_aic2(${L},${q(n)},${i},${j},(long)(unsigned char)(${expr}[${i}][${j}]));`);
+        }
       }
     }
     return calls;
@@ -435,7 +798,7 @@ function watchCalls(line, v) {
     if (!dims) return [];
     const fn = v.kind === 'ia' ? '__avc_vi' : '__avc_vd';
     const cast = v.kind === 'ia' ? 'long' : 'double';
-    const calls = [];
+    const calls = initMark(dims);
     if (dims.length === 1) {
       for (let i = 0; i < dims[0]; i++) calls.push(`${fn}(${L},${q(n + '[' + i + ']')},(${cast})(${expr}[${i}]));`);
     } else {
@@ -472,6 +835,10 @@ function genDump(structs) {
     if (!s.shape) continue;
     const tag = s.tag.replace(/\W/g, '_');
     const key = s.keyField ? 'p->' + s.keyField.name : '0';
+    /* 关键字字段是不是字符：类型读自源码里的字段声明（keyField.type）。
+       是 char 就用带 'c' 标记的 dump，渲染端才能把 65 画成 'A'，而不是把一棵二叉树画成一排数字。 */
+    const keyIsChar = Boolean(s.keyField && /^(?:(?:signed|unsigned)\s+)?char\b/.test(String(s.keyField.type || '').trim()));
+    const lCall = keyIsChar ? '__avc_lc' : '__avc_l';
     // 匿名结构体（typedef struct {…} SqStack;）没有可写的 `struct <tag>` 名字，
     // 生成代码必须用 typedef 别名，否则编译器报 "Parameter 2, pointer type mismatch"。
     const ct = s.ctype || ('struct ' + s.tag);
@@ -481,7 +848,7 @@ function genDump(structs) {
         `static void __avc_dump_${tag}(const char* var, ${ct}* head)\n{\n` +
         `    ${ct}* p = head;\n    int i = 0;\n` +
         `    while (p != (${ct}*)0 && __avc_ptr_ok(p) && i < 24) {\n` +
-        `        __avc_l(var, i, (long)(${key}), (unsigned long)p, (p->${s.nextField.name} != (${ct}*)0) ? 1 : 0);\n` +
+        `        ${lCall}(var, i, (long)(${key}), (unsigned long)p, (p->${s.nextField.name} != (${ct}*)0) ? 1 : 0);\n` +
         metaCall(s, 'i', 'p') +
         `        p = p->${s.nextField.name}; i++;\n    }\n` +
         `    __avc_le(var, i, "list");\n}\n`);
@@ -493,12 +860,16 @@ function genDump(structs) {
         `    if (root) { q[qn++] = root; }\n` +
         `    while (i < qn && i < 32) {\n` +
         `        ${ct}* p = q[i];\n` +
+        `        int _avc_li = -1, _avc_ri = -1;\n` +
         `        if (!__avc_ptr_ok(p)) { i++; continue; }\n` +
-        `        __avc_l(var, i, (long)(${key}), (unsigned long)p,\n` +
-        `               (p->${s.leftField.name} || p->${s.rightField.name}) ? 1 : 0);\n` +
+        /* 子结点下标 = 它入队时的队列下标（BFS 序），必须**先入队再发结点事件**，
+           否则发 L 的时候还不知道自己的孩子是几号，树就画不出来（旧实现只发 L，没有父子索引）。 */
+        `        if (p->${s.leftField.name})  { if (qn < 64) { _avc_li = qn; q[qn++] = p->${s.leftField.name}; } }\n` +
+        `        if (p->${s.rightField.name}) { if (qn < 64) { _avc_ri = qn; q[qn++] = p->${s.rightField.name}; } }\n` +
+        `        ${lCall}(var, i, (long)(${key}), (unsigned long)p, (_avc_li >= 0 || _avc_ri >= 0) ? 1 : 0);\n` +
+        `        __avc_metai(var, i, "left", (long)_avc_li);\n` +
+        `        __avc_metai(var, i, "right", (long)_avc_ri);\n` +
         metaCall(s, 'i', 'p') +
-        `        if (p->${s.leftField.name})  { if (qn < 64) q[qn++] = p->${s.leftField.name}; }\n` +
-        `        if (p->${s.rightField.name}) { if (qn < 64) q[qn++] = p->${s.rightField.name}; }\n` +
         `        i++;\n    }\n` +
         `    __avc_le(var, i, "tree");\n}\n`);
     } else {
@@ -511,12 +882,22 @@ function genDump(structs) {
       const edges = [];
       for (const f of (s.selfFields || [])) {
         if (f.isArray) {
-          edges.push(`        for (_avc_k = 0; _avc_k < 8; _avc_k++) { ${ct}* _avc_c = p->${f.name}[_avc_k];` +
+          /* 指针数组的探测长度：按**声明维度**来（上限 32），不要写死 8。
+             Trie 的 children[26] 里 'p' 落在下标 15，写死 8 会让整棵树只走两层。 */
+          const declaredSpan = (() => {
+            const digits = String(f.array || '').match(/\d+/);
+            return digits ? Number(digits[0]) : 0;
+          })();
+          const span = declaredSpan ? Math.min(declaredSpan, 32) : 8;
+          edges.push(`        for (_avc_k = 0; _avc_k < ${span}; _avc_k++) { ${ct}* _avc_c = p->${f.name}[_avc_k];` +
             ` if (_avc_c && __avc_ptr_ok(_avc_c) && qn < 64 && !__avc_ptr_in(q, qn, _avc_c))` +
-            ` { __avc_edge(var, i, qn, "${f.name}"); q[qn++] = (void*)_avc_c; } }`);
+            /* slot= 记"这个子结点挂在父结点指针数组的第几格"：
+               Trie 的 children[15] 就是字母 'p'（若程序里是 c - 'a'），
+               没有它就只剩"第几个结点"，画出来的树没有任何语义。 */
+            ` { __avc_edge(var, i, qn, "${f.name}"); __avc_metai(var, qn, "slot", (long)_avc_k); q[qn++] = (void*)_avc_c; } }`);
         } else {
           edges.push(`        if (p->${f.name} && __avc_ptr_ok(p->${f.name}) && qn < 64 && !__avc_ptr_in(q, qn, p->${f.name}))` +
-            ` { __avc_edge(var, i, qn, "${f.name}"); q[qn++] = (void*)p->${f.name}; }`);
+            ` { __avc_edge(var, i, qn, "${f.name}"); __avc_metai(var, qn, "slot", (long)-1); q[qn++] = (void*)p->${f.name}; }`);
         }
       }
       protos.push(`static void __avc_dump_${tag}(const char* var, ${ct}* root);`);
@@ -529,6 +910,9 @@ function genDump(structs) {
         `        ${ct}* p = (${ct}*)q[i];\n` +
         `        if (!__avc_ptr_ok(p)) { i++; continue; }\n` +
         `        __avc_n(var, i, (long)(${key}));\n` +
+        /* 结点真实地址：链表/树靠它把"指针变量指到哪个结点"对上（L 事件里带地址，图这里也要带，
+           否则 Trie 这类多路结构只能各画一张卡，看不出 node 走到哪了）。 */
+        `        __avc_metai(var, i, "addr", (long)(unsigned long)p);\n` +
         metaCall(s, 'i', 'p') +
         edges.join('\n') + '\n' +
         `        i++;\n    }\n` +
@@ -537,6 +921,101 @@ function genDump(structs) {
   }
   if (defs.length) defs.unshift(guard);
   return { protos, defs };
+}
+
+/**
+ * 找与 `openIdx` 处的 '(' 配对的 ')'（跳过字符串/字符字面量）
+ * @returns {number} 闭合位置，找不到返回 -1
+ */
+function matchParen(text, openIdx) {
+  let depth = 0;
+  let quote = null;
+  for (let i = openIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')') { depth--; if (depth === 0) return i; }
+  }
+  return -1;
+}
+
+/** 按顶层分隔符切分（for 头的三段；括号/花括号/字符串里的不算） */
+function splitTopLevel(text, sep) {
+  const parts = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '(' || ch === '[' || ch === '{') depth++;
+    else if (ch === ')' || ch === ']' || ch === '}') depth--;
+    else if (ch === sep && depth === 0) { parts.push(text.slice(start, i)); start = i + 1; }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
+/**
+ * 循环条件里打点：让 for / while **每轮**都发一个 S 事件
+ *
+ *   while (cond)        ->  while ((__avc_t(L), (cond)))
+ *   for (a; cond; c)    ->  for (a; (__avc_t(L), (cond)); c)
+ *   do { ... } while(x); ->  do { ... } while((__avc_t(L), (x)));
+ *
+ * 为什么用逗号表达式、不给循环体加花括号：
+ *   · 单语句体 `for (...) a[i]=i*i;` 加花括号会改变 else 配对与作用域风险；
+ *   · 逗号表达式只出现在已有的括号里，语法位置不变，C89/C++ 都合法（左边是 void 表达式）；
+ *   · 循环头跨多行时无法安全改写 → 返回 null，由调用方按原样处理（不硬改）。
+ *
+ * @param {string} codeLine 去注释后的单行文本
+ * @param {number} lineNo 行号（写进 S 事件）
+ * @returns {string|null} 改写后的行；不是循环头 / 头跨行 / 空条件 → null
+ */
+function markLoopCondition(codeLine, lineNo) {
+  const line = codeLine || '';
+  /* `if` / `else if` 也走同一条路（用户 2026-11-26：比较要能看见 ——
+     "谁在被比较"只写在 if/while 的条件里，条件行不出步就永远标不出来）。
+     前缀（含 `} else `）原样保留，只把括号里的条件包成逗号表达式。 */
+  const m = /^(\s*(?:\}\s*)?(?:else\s+)?)(if|for|while)\b\s*\(/.exec(line);
+  if (!m) return null;
+  const keyword = m[2];
+  const prefix = m[1];
+  const open = m[0].length - 1;
+  if (open < 0) return null;
+  const close = matchParen(line, open);
+  if (close < 0) return null;                 // 条件跨行：不动
+  const inner = line.slice(open + 1, close);
+  const rest = line.slice(close + 1);
+  const marker = `__avc_t(${lineNo})`;
+  if (keyword === 'while' || keyword === 'if') {
+    const cond = inner.trim();
+    if (!cond) return null;
+    /* 单语句体（`if (c) x = 1;`）：包一层花括号才能既保住"条件这一步"又不丢语句本身。
+       但**体内写数组**的绝对不碰 —— 那样会丢掉 __avc_wa 写入打点，数组就跟不上了。 */
+    const body = rest.trim();
+    if (keyword === 'if' && body && !body.startsWith('{')) {
+      if (/\belse\b/.test(body) || /\[[^\]]*\]\s*=/.test(body)) return null;
+      return `${prefix}if ((${marker}, (${cond}))) { ${body} }`;
+    }
+    return `${prefix}${keyword} ((${marker}, (${cond})))${rest}`;
+  }
+  const parts = splitTopLevel(inner, ';');
+  if (parts.length < 2) return null;
+  const cond = parts[1].trim() || '1';        // for (;;) 也照样能出步
+  const head = parts[0];
+  const tail = parts.slice(2).join(';');
+  return `${prefix}for (${head}; (${marker}, (${cond})); ${tail})${rest}`;
 }
 
 /**
@@ -549,12 +1028,12 @@ function instrument(source, opt) {
   const code = stripComments(source).split(/\r?\n/);
   const structs = parseStructs(code);
   const defines = collectDefines(code);
+  const typedefBase = collectTypedefBase(code);
+  const macroBodies = collectMacroBodies(code);
   const typeSet = typeNameSet(code);
-  const structRanges = structs.map(s => ({ start: s.start, end: s.end }));
-  const fns = parseFunctions(code, structRanges);
-  const inStruct = (i) => structRanges.some(r => i >= r.start && i <= r.end);
+  const structRanges = structs.map(s => ({ start: s.start, end: s.end, ref: s }));
 
-  // 作用域按花括号层级粗略估算
+  // 作用域按花括号层级粗略估算（parseFunctions 需要它来区分"类体直接子层"和"成员函数体内"）
   const depthAt = (() => {
     const d = new Array(code.length).fill(0);
     let cur = 0;
@@ -568,18 +1047,29 @@ function instrument(source, opt) {
     return d;
   })();
 
+  const fns = parseFunctions(code, structRanges, depthAt);
+  const inStruct = (i) => structRanges.some(r => i >= r.start && i <= r.end);
+  /** 是否在某个函数体内部（含成员函数） */
+  const insideFn = (i) => fns.some(f => i > f.bodyLine && i < f.end);
+
   // 收集变量：全局 + 各函数体首层
   const vars = [];
   const globals = [];
+  /* 结构体数组（`Item a[4]`）→ 它的字段视图名，写入标记据此分发到 `a.key` / `a.aux`（整条拷贝时全都算写过） */
+  const structArrayFields = new Map();
+  /* name → 采样维度：给 scanf/memcpy/memset 的写入标记用 */
+  const arrayDimsOf = new Map();
   for (let i = 0; i < code.length; i++) {
-    if (inStruct(i)) continue;
+    /* 结构体/类的"成员声明区"跳过；但**成员函数体内部**要照常收集局部变量
+       （`Trie* node = this;` / `int ch = ...` 全在这里，不收集就没有每一步的值） */
+    if (inStruct(i) && !insideFn(i)) continue;
     const line = code[i];
     if (!/;\s*$/.test(line)) continue;
     if (/^\s*#/.test(line)) continue;
     const fn = fns.find(f => i > f.bodyLine && i < f.end);
     const baseDepth = fn ? depthAt[fn.bodyLine] + 1 : 0;
     if (depthAt[i] !== baseDepth) continue;      // 只取函数首层/全局
-    const decls = parseDecl(line, structs);
+    const decls = parseDecl(line, structs, typedefBase);
     if (!decls.length) continue;
     for (const d of decls) {
       const st = d.structTag ? structs.find(s => s.tag === d.structTag) : null;
@@ -589,9 +1079,19 @@ function instrument(source, opt) {
         scopeStart: fn ? fn.bodyLine : 0,
         scopeEnd: fn ? fn.end : code.length - 1,
         struct: st || null,
+        /* 声明行里带初始化器（`int a[3] = {1,2,3};`）→ 每一格都已有值。
+           折叠层用它区分"合法的大整数"和"未初始化的内存"。 */
+        /* 这个**声明符本身**有没有初始化器：`int a[2], b[2] = {1,2};` → a 没有、b 有。
+           评审报告 §3.4：不能只看整行有没有等号，否则同行里别的变量的初始化器会把没有的也当已初始化。 */
+        hasInit: declaratorHasInit(line, d.name),
+        /* 声明用字符串字面量初始化（`char s[] = "hi";`）：只有这种数组才按 '\0' 裁尾巴 */
+        stringInit: /=\s*"/.test(String(line || '')),
+        /* 存储期：全局/文件作用域，或声明里带 static/extern → C 保证隐式零初始化 */
+        staticStorage: (!fn || /^\s*(?:static|extern)\b/.test(String(line || ''))),
       });
       if (!fn) globals.push(rec);
       else vars.push(rec);
+      if (rec.dims && rec.dims.length) arrayDimsOf.set(rec.name, rec.dims);
 
       /* 结构体字段也要能看见：S.data[i] / S.top
        * 此前只观测"函数首层普通变量"，于是 SqStack.data/SqList.elem 这类字段完全不可见，
@@ -605,16 +1105,69 @@ function instrument(source, opt) {
        */
       const pureDeclLine = astLib.isDeclLine(String(code[i] || '').trim()) ||
         declWithInit(String(code[i] || '').trim(), typeSet);
-      if (rec.kind === 'struct' && st && d.kind !== 'ptr2' && pureDeclLine) {
+      /* 结构体**数组**（`Item a[4]`）：字段要按下标展开成 `a.key[0..]` / `a[0].key`。
+         以前一律生成 `a.key` —— 那是非法 C（'.' 左边不是结构体），插桩版直接编不过，
+         整段代码降级到 trace-only，屏幕上 0 张卡（"结构体数组排序"这类题就是这样变空的）。 */
+      if (rec.kind === 'struct' && st && rec.dims && rec.dims.length && d.kind !== 'ptr2' && pureDeclLine) {
+        const count = Math.min(rec.dims[0] || 0, 16);
+        const fieldNames = [];
         for (const f of (st.fields || [])) {
-          if (f.isPtr) continue;
+          if (f.isPtr || f.isArray) continue;                 // 指针/数组字段塞不进单条 V 事件
+          /* 字段类型可能是 typedef 出来的（`ElemType data;`）——先按别名还原成内建类型，
+             否则"数值字段"判不出来，结构体数组的字段列表就是空的 */
+          const ftype = typedefBase[f.type] || f.type;
+          const isNum = INT_TYPES.test(ftype);
+          const isFloat = /^(float|double)$/i.test(String(ftype || '').trim());
+          if (!isNum && !isFloat) continue;
+          fieldNames.push(f.name);
+          for (let k = 0; k < count; k++) {
+            const frec = {
+              /* 名字用 `a.key[k]`：数组窗按 base 聚格，于是"排序时 key 列怎么动"能一格格看 */
+              name: rec.name + '.' + f.name + '[' + k + ']',
+              fieldOf: rec.name + '[' + k + ']', fieldName: f.name,
+              kind: isFloat ? 'd' : 'i', dims: null,
+              /* 对象是**结构体数组**：这些字段视图在写之前是未初始化的，
+                 名字和写入标记（`a.key`）对得上，所以可以放心发"未初始化"记录 */
+              /* 字段视图继承所属结构体数组的初始化信息：带初始化器就不该标未知 */
+              uninitView: !rec.hasInit,
+              hasInit: rec.hasInit,
+              fieldCount: count,
+              viewBase: rec.name + '.' + f.name,
+              declLine: rec.declLine, scopeStart: rec.scopeStart, scopeEnd: rec.scopeEnd,
+              struct: null, structTag: null,
+            };
+            (fn ? vars : globals).push(frec);
+          }
+        }
+        structArrayFields.set(rec.name, fieldNames);
+        continue;
+      }
+      if (rec.kind === 'struct' && st && !(rec.dims && rec.dims.length) && d.kind !== 'ptr2' && pureDeclLine) {
+        for (const f of (st.fields || [])) {
+          const ftype = typedefBase[f.type] || f.type;
+          const isNum = INT_TYPES.test(ftype);
+          const isFloat = /^(float|double)$/i.test(String(ftype || '').trim());
           const base = {
             name: rec.name + '.' + f.name, fieldOf: rec.name, fieldName: f.name,
             declLine: rec.declLine, scopeStart: rec.scopeStart, scopeEnd: rec.scopeEnd,
             struct: null, structTag: null,
           };
-          const isNum = INT_TYPES.test(f.type);
-          const isFloat = /^(float|double)$/i.test(String(f.type || '').trim());
+          /* 成员指针数组（`ElemType *data;` + `int length;`）：动态顺序表的标准长相。
+             以前一律跳过指针字段，于是"动态分配的顺序表"在屏幕上是 0 张卡 —— 数据明明在
+             `L.data[0..length-1]`。这里逐元素发 __avc_ai，长度取自同对象的长度字段：
+             只看代码自己写出来的事实，不猜。 */
+          if (f.isPtr) {
+            /* 元素类型可以是整数，也可以是 char（堆分配串 `char *ch;` + `int length;`） */
+            const isChar = /^char$/.test(String(ftype || '').trim());
+            if (!isNum && !isChar) continue;
+            const lenField = (st.fields || []).find((x) => !x.isPtr && !x.isArray
+              && /^(length|len|size|count|n|num|capacity|cap)$/i.test(x.name));
+            if (!lenField) continue;
+            (fn ? vars : globals).push(Object.assign({}, base, {
+              kind: 'ptrfield', lenField: lenField.name, elemChar: isChar, arrow: false,
+            }));
+            continue;
+          }
           if (f.isArray) {
             const dims = arrayDims(f.array, defines);
             if (!dims) continue;
@@ -646,6 +1199,47 @@ function instrument(source, opt) {
     }
   }
   const allVars = globals.concat(vars);
+
+  /* 数组参数（`void sort(int a[], int n)`）的元素 dump：
+     局部数组由 watchCalls 逐元素发 V 事件，但**形参里的数组**不是变量声明，
+     不进 vars 表，于是函数体内的每一步都看不到 a[ ] 的值 —— 自定义代码主线
+     （学生写 `void sort(int a[], int n)`）正好卡在这里。
+     这里按"数组形参 + 同名 int 形参当长度"生成 dump 调用，在每个插桩语句后发出。 */
+  const paramArrays = {};
+  for (const f of fns) {
+    const ps = Array.isArray(f.params) ? f.params.map(String) : String(f.params || '').split(',');
+    const arrays = [];
+    const ints = [];
+    /* 结构体指针形参的**成员数组**：`bool StrConcat(SString *result, const SString *A, …)`
+       里 `temp.ch[i] = A->ch[i]` 的读写对象是 `A->ch`，它不是变量声明，以前一条事件都不发，
+       于是"从哪一格搬到哪一格"在屏幕上根本不存在（虚线箭头也就画不出来）。
+       这里按"成员数组字段 + 同结构的长度字段"生成逐元素观察，名字写成 `A.ch`（与成员变量同一套聚合规则）。 */
+    const members = [];
+    for (const rawParam of ps) {
+      const p = String(rawParam).trim();
+      if (!p) continue;
+      const arr = /^(?:const\s+)?(?:unsigned\s+|signed\s+)?(?:int|long|short|char|float|double|bool)\s+(\w+)\s*\[\s*\w*\s*\]$/.exec(p);
+      if (arr) { arrays.push(arr[1]); continue; }
+      const num = /^(?:const\s+)?(?:unsigned\s+|signed\s+)?int\s+(\w+)$/.exec(p);
+      if (num) { ints.push(num[1]); continue; }
+      const ptrStruct = /^(?:const\s+)?([A-Za-z_]\w*)\s*\*\s*([A-Za-z_]\w*)$/.exec(p);
+      if (!ptrStruct) continue;
+      const st = structs.find((s) => s.alias === ptrStruct[1] || s.tag === ptrStruct[1]);
+      if (!st) continue;
+      const field = (st.fields || []).find((x) => x.isArray && arrayDims(x.array, defines));
+      const lenField = (st.fields || []).find((x) => !x.isPtr && !x.isArray
+        && /^(length|len|size|count|n|num)$/i.test(x.name));
+      if (!field || !lenField) continue;
+      const ftype = typedefBase[field.type] || field.type;
+      const chars = /^char$/.test(String(ftype || '').trim());
+      if (!chars && !INT_TYPES.test(ftype)) continue;
+      members.push({ name: ptrStruct[2], field: field.name, lenField: lenField.name, chars });
+    }
+    if (arrays.length || members.length) {
+      paramArrays[f.name] = { arrays, len: ints[0] || null, members };
+    }
+  }
+
 
   // 生成 dump 函数
   const dumps = opt.withDumps ? genDump(structs) : { protos: [], defs: [] };
@@ -684,6 +1278,14 @@ function instrument(source, opt) {
 
   // 头部
   out.push('#include "avctrace.h"');
+  /* 插桩要读用户结构体的成员来出结点图，但 C++ 的 private/protected 会挡住这些读取
+     （报 E148: access to private member 'X::y' is not allowed）。
+     这里在 C++ 下把可见性放开 —— 只为"能画出来"，不改变用户代码的运行行为；
+     C 代码不受影响（#ifdef __cplusplus 包住）。 */
+  out.push('#ifdef __cplusplus');
+  out.push('#define private public');
+  out.push('#define protected public');
+  out.push('#endif');
   // 运行期数组长度：静态变量用"变量名"命名，任何函数里都能安全引用（不必知道 n 的作用域）
   const lenSyms = {};
   for (const v of allVars) {
@@ -694,6 +1296,15 @@ function instrument(source, opt) {
   // dump 原型引用了 struct Tag，必须放在 struct 定义之后
   const protoAt = structs.length ? Math.max.apply(null, structs.map(s => s.end)) + 1 : 0;
   let protosEmitted = dumps.protos.length === 0;
+
+  /* 成员函数（class 里直接定义的方法）会在 **类体内部** 调用 dump —— 那时"struct 定义之后"
+     的那份原型还没出现，Watcom 会报 `E029: symbol '__avc_dump_X' has not been declared`。
+     所以：参数写的是 `struct Tag*` 的原型（命名 tag，可以只前置声明）额外在文件头再声明一次。
+     C/C++ 都允许重复声明，后面 protoAt 处那份保持不动，原有布局零影响；
+     用 typedef 别名的匿名单（`typedef struct {…} Node;`）没法前置声明，仍留在原位置。 */
+  for (const p of dumps.protos) {
+    if (/struct\s+[A-Za-z_]\w*\s*\*/.test(p)) out.push(p);
+  }
 
   for (let i = 0; i < raw.length; i++) {
     if (!protosEmitted && i >= protoAt) {
@@ -707,6 +1318,16 @@ function instrument(source, opt) {
     const trimmed = c.trim();
     // 拼装插桩时必须用**去注释**的行：否则行尾 // 会把追加的 watch 与闭合 } 一起注释掉
     const codeLine = (c || '').replace(/\s+$/, '');
+
+    /* ---- 循环头：把 __avc_t 塞进条件表达式，让 for/while **每轮**都发一次 S 事件 ----
+       用逗号表达式而不是给循环体加花括号：单语句体、else 配对、do-while 尾巴都不受影响。
+       块头行（`for (...) {`）以前完全不插桩，只有循环体内的行各自出步；现在每轮也能看到"判条件"这一步。 */
+    const loopCode = markLoopCondition(codeLine, lineNo);
+    if (loopCode && !enterInline[i] && !trimmed.startsWith('#')) {
+      out.push(loopCode);
+      steps.push(lineNo);
+      continue;
+    }
 
     // ---- 函数入口：空函数体时直接跟在 '{' 后 ----
     const inlineHere = enterInline[i];
@@ -753,7 +1374,7 @@ function instrument(source, opt) {
       balanced(trimmed) &&
       !startsWithContinuation &&
       prevBoundary &&
-      !inStruct(i) &&
+      (!inStruct(i) || insideFn(i)) &&          // 类体里只插桩成员函数体内部
       !fns.some(f => f.start === i);
 
     // 排除纯控制头（无分号的行已由上面过滤）
@@ -800,13 +1421,26 @@ function instrument(source, opt) {
           const setLen = (inFn && inFn.name === v.declFn) ? `${lenSyms[v.name]} = (int)(${v.lenExpr}); ` : '';
           watches.push(`${setLen}if (${v.name}) { int _avc_i;` +
             ` for (_avc_i = 0; _avc_i < ${lenSyms[v.name]} && _avc_i < 16; _avc_i++)` +
-            ` __avc_ai(${lineNo},"${v.name}",_avc_i,(long)${v.name}[_avc_i]); }`);
+            ` __avc_aip(${lineNo},"${v.name}",_avc_i,(unsigned long)${v.name}[_avc_i]); }`);
+        } else if (v.kind === 'ptrfield') {
+          /* 成员指针数组（`L.data` + `L.length`）：逐元素发值，
+             长度上限同时受 length 字段与 16 格（采样上限）约束；空指针不发。
+             元素是 char 时发"字符"事件（类型标记 c，渲染端按字符画）。 */
+          const access = (v.arrow ? v.fieldOf + '->' : v.fieldOf + '.');
+          const emit = v.elemChar ? '__avc_aic' : '__avc_ai';
+          const cast = v.elemChar ? '(long)(unsigned char)' : '(long)';
+          /* 指针合法性自检（不依赖 genDump 的 __avc_ptr_ok：没有结构的程序不会生成那个函数） */
+          watches.push(`{ int _avc_pn = (int)(${access}${v.lenField}); if (_avc_pn > 16) _avc_pn = 16; if (_avc_pn < 0) _avc_pn = 0;`
+            + ` { unsigned long _avc_pv = (unsigned long)(${access}${v.fieldName});`
+            + ` if (_avc_pv > 0x1000UL && _avc_pv < 0x7F000000UL) { int _avc_pi; for (_avc_pi = 0; _avc_pi < _avc_pn; _avc_pi++)`
+            + ` ${emit}(${lineNo},"${v.name}",_avc_pi,${cast}${access}${v.fieldName}[_avc_pi]); } } }`);
         } else if (v.kind === 'parr') {
-          // 指针数组（哈希桶 ht[7]）：逐元素发 V 事件（名字 ht[i]），由数组窗聚合成"桶表"。
-          // 以前它被当成单个结点 dump（__avc_dump_HNode("ht", ht)），把 7 个桶首指针当成一个结点走。
+          // 指针数组（哈希桶 ht[7]、邻接表 adj[6]）：逐元素发**地址**（类型标记 'p'）。
+          // 以前它被当成单个结点 dump，把 7 个桶首指针当成一个结点走；
+          // 现在则要小心另一头：把地址当数组值画出来就是 15278504 这种无意义数字，折叠层见 'p' 不建数组层。
           const n = Math.min((v.dims && v.dims[0]) || 8, 16);
           const calls = [];
-          for (let k = 0; k < n; k++) calls.push(`__avc_ai(${lineNo},"${v.name}",${k},(long)${v.name}[${k}]);`);
+          for (let k = 0; k < n; k++) calls.push(`__avc_aip(${lineNo},"${v.name}",${k},(unsigned long)${v.name}[${k}]);`);
           watches.push(`{ ${calls.join(' ')} }`);
         } else if (v.kind === 'ptr' && st && st.shape && dumpByTag[st.tag]) {
           watches.push(`if (${v.name}) ${dumpByTag[st.tag]}("${v.name}", ${v.name});`);
@@ -816,11 +1450,59 @@ function instrument(source, opt) {
           watches.push(...watchCalls(lineNo, v));
         }
       }
+      /* 成员函数：把 `this` 指向的整张结构也 dump 一次。
+         为什么必须：`class Trie` 的 insert 里只有 `node`（子树）可见，`main` 里的 `t` 要等函数返回才 dump，
+         于是"插入过程中整棵树长什么样"完全看不到。`this` 就是那个根。
+         卡片名用类名（`Trie`），比 `this` 好认；与 main 里同名结构重复时由折叠层去重。
+         **但构造/析构函数里绝不能 dump**：那时成员还没初始化（`children[]` 全是垃圾），
+         指针校验挡不住 0x0000dde8 这类"看起来合法"的野值，实测直接段错误。 */
+      const owner = inFn && inFn.owner;
+      const isCtorDtor = owner && (inFn.name === (owner.alias || owner.tag) || /^~/.test(inFn.name));
+      if (owner && !isCtorDtor && owner.shape && dumpByTag[owner.tag]) {
+        /* 变量名带 `this:` 前缀：折叠层据此"同名结构重复时优先保留用户自己的变量"
+           （`t` 与"成员函数里的 this"是同一张图，屏幕上留一张就够） */
+        watches.push(`${dumpByTag[owner.tag]}("this:${owner.alias || owner.tag}", this);`);
+      }
     }
 
     // 组装插入后的行
-    const wtail = watches.length ? ' ' + watches.join(' ') : '';
+    /* 数组形参的逐元素 dump（放在语句之后 → 快照是"这一步做完"的状态） */
+    const paramWatches = [];
+    if (opt.withWatches && inFn && paramArrays[inFn.name] && !isReturn) {
+      const info = paramArrays[inFn.name];
+      const lenExpr = info.len ? `(${info.len})` : '24';
+      for (const name of info.arrays) {
+        paramWatches.push(`if (${name}) { int _avc_pa;` +
+          ` for (_avc_pa = 0; _avc_pa < ${lenExpr} && _avc_pa < 24; _avc_pa++)` +
+          ` __avc_ai(${lineNo},"${name}",_avc_pa,(long)${name}[_avc_pa]); }`);
+      }
+      /* 结构体指针形参的成员数组（`A->ch`）：长度取同结构的 length 字段；
+         字符数组是 1 基（ch[0] 空置），所以多观察一格，渲染端才拿得到最后一个字符。 */
+      for (const m of (info.members || [])) {
+        const emit = m.chars ? '__avc_aic' : '__avc_ai';
+        const cast = m.chars ? '(long)(unsigned char)' : '(long)';
+        const extra = m.chars ? 1 : 0;
+        paramWatches.push(`if (${m.name}) { int _avc_mn = (int)(${m.name}->${m.lenField}) + ${extra};`
+          + ` if (_avc_mn > 16) _avc_mn = 16; if (_avc_mn < 0) _avc_mn = 0; { int _avc_mi;`
+          + ` for (_avc_mi = 0; _avc_mi < _avc_mn; _avc_mi++)`
+          + ` ${emit}(${lineNo},"${m.name}.${m.field}",_avc_mi,${cast}(${m.name}->${m.field}[_avc_mi])); } }`);
+      }
+    }
+    const wtail = (paramWatches.length || watches.length) ? ' ' + paramWatches.concat(watches).join(' ') : '';
     const isControl = /^(if|for|while|switch)\b/.test(trimmed);
+    /* 数组写入标记（`a[i] = …` / `a[i]++` / `g[i][j] = …`）：插在语句**前面**，
+       这样下标表达式还是"写入前"的值（`a[j] = a[j+1]` 的 j 不会被语句改掉）。
+       折叠层靠它区分"写过的格子"和"从没初始化过的格子"，不再拿数值大小猜垃圾。
+       库函数（scanf/memcpy/memset）可能还有"语句之后才知道"的标记（scanf 的成功项数）。 */
+    const libMarks = libWriteCalls(lineNo, trimmed, arrayDimsOf, macroBodies);
+    const writeMark = [
+      ...writeMarkCalls(lineNo, trimmed, structArrayFields, macroBodies),
+      ...libMarks.before,
+    ];
+    const afterMark = libMarks.after;
+    /* 裸 `scanf(...)`：把整句包成 `int _avc_sc = (scanf(...));` 才能拿到"成功赋值项数"。
+       只求值一次、求值顺序不变（就是一个赋值表达式的初始化）。 */
+    const bareScan = afterMark.length && /^(?:scanf|fscanf)\s*\(/.test(trimmed);
 
     if (declLike) {
       // 声明行完全不插桩：一旦在声明后追加语句，后面的声明就不再处于块首（C89 违规），
@@ -835,7 +1517,10 @@ function instrument(source, opt) {
     } else if (isReturn && opt.withFrame) {
       out.push(`{ __avc_t(${lineNo}); __avc_x(); ${codeLine} }`);
     } else {
-      out.push(`{ __avc_t(${lineNo}); ${codeLine}${wtail} }`);
+      const mark = writeMark.length ? ' ' + writeMark.join(' ') : '';
+      const tail = afterMark.length ? ' ' + afterMark.join(' ') : '';
+      const body = bareScan ? `int _avc_sc = (${trimmed.replace(/;\s*$/, '')});` : codeLine;
+      out.push(`{ __avc_t(${lineNo});${mark} ${body}${wtail}${tail} }`);
     }
     steps.push(lineNo);
   }
@@ -871,4 +1556,4 @@ function instrument(source, opt) {
   };
 }
 
-module.exports = { instrument, stripComments };
+module.exports = { instrument, stripComments, markLoopCondition };

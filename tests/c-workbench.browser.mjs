@@ -52,9 +52,12 @@ try {
     assert.equal(await page.locator('#code-lines .active').count(),1);
     await page.click('[data-t="last"]');
     assert.match(await page.locator('[data-explain-host]').innerText(),/运行结束/);
-    const tableText=await page.locator('.c-state-tables').innerText();
-    assert.doesNotMatch(tableText,/undefined|NaN/);
-    if(tree) assert.match(tableText,/查询结果.*查询键/s);
+    // 001 统一标准：B 树 / B+ 树 / 最佳归并树已走结构视图；多路平衡归并与置换选择仍是状态表
+    const structured=['b-tree','b-plus-tree','optimal-merge-tree'].includes(algorithm);
+    const viewText=await page.locator(structured ? '.treeviz' : '.c-state-tables').innerText();
+    assert.doesNotMatch(viewText,/undefined|NaN/);
+    if(structured) assert.ok(await page.locator('.treeviz [data-node-id]').count()>0,algorithm+' 结构视图应画出节点');
+    if(structured) assert.ok(await page.locator('.treeviz line').count()>0,algorithm+' 结构视图应画出子边');
     await page.click('#prevBtn');
     assert.equal(await page.locator('#code-lines .active').count(),1);
     const answer=await page.request.post(base+'/api/agent/explain',{

@@ -37,10 +37,10 @@ try{
  assert.deepEqual(invalidNoteLinks,[]);
  knowledgeRequests=0;
  assert.deepEqual(await page.locator('.course-card h2').allTextContents(),['数据结构概述','线性表','栈、队列与数组','串','树与二叉树','图','查找','排序']);
- await page.locator('.course-card details summary').first().click();await page.click('#sidebar-toggle');await shot('catalog-desktop');await page.click('#sidebar-toggle');await page.click('#catalog-enter-workbench');assert.equal(await page.locator('body').getAttribute('data-page'),'workbench');
+ await page.locator('.course-card details summary').first().click();await page.click('#sidebar-toggle');await shot('catalog-desktop');await page.click('#sidebar-toggle');await page.click('.nav-item[data-page-link="workbench"]');assert.equal(await page.locator('body').getAttribute('data-page'),'workbench');
  await page.click('#fillDemo');await page.click('#startBtn');await page.waitForFunction(()=>window.__steps.at(-1)?.stepIndex===0);await page.click('#nextBtn');const run=await page.evaluate(()=>window.__steps.at(-1));
  await page.click('#tutor-toggle');await page.fill('#question-input','为什么这一轮要更新左边界？');await page.click('#send-btn');await page.waitForFunction(()=>!document.querySelector('#send-btn').disabled);assert.ok(await page.locator('.message.assistant').count()>0);await page.fill('#question-input','切换页面后保留的草稿');
- await nav('catalog');await page.locator('.course-footer [data-page-link="workbench"]').click();assert.equal(await page.evaluate(()=>window.__steps.at(-1).runId),run.runId);assert.equal(await page.inputValue('#question-input'),'切换页面后保留的草稿');
+ await nav('catalog');await page.locator('.course-topic-ready > a[data-page-link="workbench"]').click();assert.equal(await page.evaluate(()=>window.__steps.at(-1).runId),run.runId);assert.equal(await page.inputValue('#question-input'),'切换页面后保留的草稿');
  await nav('knowledge');
  assert.equal(await page.locator('#tutor-window').isVisible(),false);assert.equal(await page.locator('#tutor-toggle').isVisible(),false);
  assert.equal(await page.locator('#page-breadcrumb').innerText(),'学习笔记');
@@ -90,7 +90,7 @@ try{
  await page.waitForFunction(()=>document.activeElement?.id==='tree-5');
  assert.equal(await page.inputValue('#note-unit'),'search');
  await nav('catalog');
- await page.getByRole('link',{name:'阅读二分查找笔记',exact:true}).click();
+ await page.getByRole('link',{name:'阅读二分查找的笔记',exact:true}).click();
  await page.waitForFunction(()=>document.activeElement?.id==='search-2');
  await page.getByRole('link',{name:'进入二分查找工作台 →',exact:true}).click();
  await page.waitForFunction(()=>document.body.dataset.page==='workbench');

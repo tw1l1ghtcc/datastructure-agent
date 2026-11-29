@@ -659,6 +659,8 @@ bool DequePopBack(CircularQueue *Q, ElemType *value) {
 
 遇左括号入栈，遇右括号必须与当前栈顶匹配，然后弹出。结束时栈必须为空。
 
+**在工作台运行这段代码**：[括号匹配](#workbench?algorithm=custom-array&sample=ch3-bracket)——逐步看压栈、比对栈顶与弹栈。
+
 ```cpp
 bool BracketPair(char left, char right) {
     return (left == '(' && right == ')') ||
@@ -760,6 +762,8 @@ bool MatchBrackets(const char *text) {
 #### 中缀转后缀的函数实现
 
 用 token 区分数字和运算符，避免混淆多位数。
+
+**在工作台运行这段代码**：[中缀转后缀](#workbench?algorithm=custom-array&sample=ch3-expression)——逐步看运算符出栈的时机。
 
 ```cpp
 enum { EXPR_NUMBER = 0, EXPR_OPERATOR = 1 };
@@ -907,6 +911,8 @@ fail:
 
 **易错点：** `8 6 -` 是 $8-6$，不是 $6-8$；加法、乘法的交换律会掩盖错误，应用减法、除法检查。
 
+**在工作台运行这段代码**：[表达式求值](#workbench?algorithm=custom-array&sample=ch3-expression)——逐步看操作数栈与运算符栈的配合。
+
 ```cpp
 // 前置条件：所有中间运算结果在 long long 范围内。
 bool ApplyBinary(char op, long long a, long long b, long long *result) {
@@ -1048,6 +1054,8 @@ long long FactorialIterative(int n) {
 #### 保存树指针的队列与遍历函数
 
 为避免定长队列容量不足，本例使用动态链队列。打印过程中若申请失败，函数返回 false，已经打印的部分不会撤回。
+
+**在工作台运行这段代码**：[二叉树层序遍历](#workbench?algorithm=custom-array&sample=ch3-level-order)——逐步看入队、出队与分层结果。
 
 ```cpp
 typedef struct TreeNode {
@@ -1519,6 +1527,8 @@ bool SparseSet(SparseMatrix *M, int i, int j, ElemType value) {
 - 普通转置：按原矩阵各列依次扫描三元组，把该列的元素放入结果，常见复杂度记为 $O(ct)$，$c$ 为列数；考虑空矩阵仍有外层扫描，严格可写 $O(c(t+1))$。
 - 快速转置：统计每列的非零数 `num`，计算该列转为结果行时的起始位置 `start`，再一次扫描直接放置。
 
+**在工作台运行这段代码**：[稀疏矩阵转置](#workbench?algorithm=custom-array&sample=ch3-sparse-transpose)——逐步看三元组的行列对调。
+
 ```cpp
 // 前置条件：A 合法且三元组按行列有序；B 与 A 不同对象。
 bool SparseTransposeFast(const SparseMatrix *A, SparseMatrix *B) {
@@ -1776,3 +1786,4 @@ void DestroyCrossMatrix(CrossMatrix *M) {
 - [电子工业出版社：2027年数据结构考研复习指导](https://phei.com.cn/module/goods/wssd_content.jsp?bookid=68851)：用于核对章节目录；可在相应知识点补充自己的教材题号、错题和课堂强调内容。
 
 [[B00-栈、队列与数组导航|返回本章导航]]
+

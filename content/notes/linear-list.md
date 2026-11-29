@@ -115,6 +115,7 @@ $$
 
 #### 静态顺序表与容量
 
+
 ```cpp
 const int SQ_CAPACITY = 100;
 
@@ -145,6 +146,7 @@ void SqClear(SqList *L) {
 静态数组随 `SqList` 对象存在，不能对 `L->data` 调用 `free`。清空只需置表长为 0，旧内容留在数组中不代表仍属于表。
 
 #### 动态顺序表与扩容
+
 
 ```cpp
 typedef struct {
@@ -213,6 +215,7 @@ void DestroyDynamicSqList(DynamicSqList *L) {
 
 #### 顺序表按位查找、按值查找与修改
 
+
 ```cpp
 bool SqGet(const SqList *L, int i, ElemType *value) {
     if (L == NULL || value == NULL || i < 1 || i > L->length) {
@@ -246,6 +249,9 @@ bool SqSet(SqList *L, int i, ElemType value) {
 按位读取和修改 $O(1)$；无序表按值查找最坏 $O(n)$。只有在元素满足有序等条件时，才可采用相应的更高效查找算法。
 
 #### 顺序表插入
+
+
+**在工作台运行这段代码**：[顺序表插入](#workbench?algorithm=custom-array&sample=ch2-sqlist-insert)——从后向前右移，尾插不移动、中间插入要搬。
 
 ```cpp
 bool SqInsert(SqList *L, int i, ElemType value) {
@@ -281,6 +287,7 @@ $$
 
 #### 动态顺序表插入
 
+
 ```cpp
 // 前置条件：L 已成功初始化。
 bool DynamicInsert(DynamicSqList *L, int i, ElemType value) {
@@ -310,6 +317,7 @@ bool DynamicInsert(DynamicSqList *L, int i, ElemType value) {
 
 #### 顺序表删除
 
+
 ```cpp
 bool SqDelete(SqList *L, int i, ElemType *value) {
     if (L == NULL || value == NULL || i < 1 || i > L->length) {
@@ -335,6 +343,7 @@ bool SqDelete(SqList *L, int i, ElemType *value) {
 
 #### 顺序表遍历与基本操作复杂度
 
+
 ```cpp
 void SqPrint(const SqList *L) {
     if (L == NULL) {
@@ -359,6 +368,8 @@ void SqPrint(const SqList *L) {
 上述基本操作仅用常数辅助变量；顺序表本身的存储空间按容量计数，不要把它与操作的辅助空间混淆。
 
 #### 顺序表常见算法：逆置与区间删除
+
+**在工作台运行这段代码**：[顺序表逆置](#workbench?algorithm=plus:e/array-list-reverse)——双指针就地交换、递归、借助临时数组三种写法；[顺序表区间删除](#workbench?algorithm=plus:e/array-list-delete-range)——单循环前移覆盖与读写双指针。
 
 ```cpp
 void SqReverse(SqList *L) {
@@ -396,6 +407,7 @@ bool SqEraseRange(SqList *L, ElemType low, ElemType high) {
 **考点：** 删除多个元素时，反复调用单次删除可能造成重复移动，最坏 $O(n^2)$；一次扫描集中压缩可以做到 $O(n)$。
 
 #### 顺序表常见算法：有序去重与合并
+
 
 ```cpp
 // 前置条件：L 非空指针，元素按非递减次序排列。
@@ -452,6 +464,7 @@ bool SqMergeSorted(const SqList *A, const SqList *B, SqList *C) {
 
 每个结点包含数据域和指向后继的指针域。逻辑次序由链接表示，结点地址不要求连续。
 
+
 ```cpp
 typedef struct LNode {
     ElemType data;
@@ -494,6 +507,7 @@ L → [头结点] → [a1] → [a2] → … → [an] → NULL
 
 #### 单链表初始化
 
+
 ```cpp
 bool InitLinkList(LinkList *L) {
     if (L == NULL) {
@@ -509,6 +523,7 @@ bool InitLinkList(LinkList *L) {
 **指针层次：** `L` 是输出参数，`*L` 才是调用者的头指针。若仅按值传入一个空头指针并在函数内给它赋值，不能改变调用者的指针变量。
 
 #### 不带头结点时的首位置操作
+
 
 ```cpp
 // 这里的 *L 直接指向首元结点，空表时为 NULL。
@@ -542,6 +557,7 @@ bool HeadlessPopFront(LinkList *L, ElemType *value) {
 ### 2.3.2 单链表上基本操作的实现
 
 #### 单链表按位定位、读取与修改
+
 
 ```cpp
 // 内部定位函数：i == 0 返回头结点；i >= 1 定位数据结点。
@@ -589,6 +605,7 @@ bool LinkSet(LinkList L, int i, ElemType value) {
 
 #### 单链表按值查找
 
+
 ```cpp
 int LinkLocate(LinkList L, ElemType value) {
     if (L == NULL) {
@@ -610,6 +627,8 @@ int LinkLocate(LinkList L, ElemType value) {
 最坏 $O(n)$。若接口要求返回结点地址，可在命中时返回 `p`，失败返回 `NULL`，但不能把位序和指针混为同一种返回值。
 
 #### 单链表后插与按位插入
+
+**在工作台运行这段代码**：[单链表插入](#workbench?algorithm=plus:e/singly-linked-list-insert)——前驱定位后接链、头结点统一版、按值有序插入。
 
 ```cpp
 // 前置条件：p 是目标单链表中的有效结点，可为头结点。
@@ -651,6 +670,8 @@ bool LinkInsert(LinkList L, int i, ElemType value) {
 
 #### 单链表删除后继与按位删除
 
+**在工作台运行这段代码**：[单链表删除](#workbench?algorithm=plus:e/singly-linked-list-delete)——前驱改链、头结点统一版、删除所有匹配值。
+
 ```cpp
 bool LinkDeleteAfter(LNode *p, ElemType *value) {
     if (p == NULL || p->next == NULL || value == NULL) {
@@ -679,6 +700,7 @@ bool LinkDelete(LinkList L, int i, ElemType *value) {
 #### 仅给定结点时的前插与删除技巧
 
 单链表不能由 `p` 直接取得它的前驱。若只要求实现**元素序列的变化**，可以借助复制数据做局部变换。
+
 
 ```cpp
 // p 必须是数据结点；把 value 插到原 p 元素之前。
@@ -718,6 +740,7 @@ bool LinkDeleteKnownByCopy(LNode *p, ElemType *value) {
 - 要真正删除给定结点，一般仍需从头查找它的前驱，最坏 $O(n)$。
 
 #### 单链表长度、遍历、清空与销毁
+
 
 ```cpp
 int LinkLength(LinkList L) {
@@ -771,6 +794,7 @@ void DestroyLinkList(LinkList *L) {
 本页单链表没有维护额外长度字段，求长度为 $O(n)$；若维护并正确更新长度字段，可以 $O(1)$ 取得长度。清空、销毁都需要逐一释放数据结点，时间 $O(n)$。
 
 #### 头插法与尾插法建表
+
 
 ```cpp
 // 前置条件：L 是已初始化的空表；n >= 0。
@@ -831,6 +855,8 @@ bool LinkBuildTail(LinkList L, const ElemType a[], int n) {
 
 #### 单链表常见算法：原地逆置
 
+**在工作台运行这段代码**：[单链表逆置](#workbench?algorithm=plus:e/singly-linked-list-reverse)——三指针迭代、递归、头插法重建。
+
 ```cpp
 // 带头结点，头结点保留；原数据结点重新链接。
 void LinkReverse(LinkList L) {
@@ -854,6 +880,7 @@ void LinkReverse(LinkList L) {
 **边界：** 空表与单元素表同样可用。原首元结点成为尾结点，`next` 最终为 `NULL`。
 
 #### 单链表常见算法：删除所有指定值
+
 
 ```cpp
 void LinkEraseValue(LinkList L, ElemType value) {
@@ -881,6 +908,8 @@ void LinkEraseValue(LinkList L, ElemType value) {
 
 #### 单链表常见算法：倒数第k个结点
 
+**在工作台运行这段代码**：[找倒数第 K 个结点](#workbench?algorithm=plus:e/kth-from-end)——快慢指针、两次遍历、带边界校验三种写法。
+
 ```cpp
 LNode *LinkKthFromEnd(LinkList L, int k) {
     if (L == NULL || k <= 0) {
@@ -907,6 +936,7 @@ LNode *LinkKthFromEnd(LinkList L, int k) {
 **边界：** $k=1$ 返回尾结点；$k=n$ 返回首元结点；$k\le0$ 或 $k>n$ 返回 `NULL`。
 
 #### 单链表常见算法：有序合并并复用结点
+
 
 ```cpp
 // 前置条件：A、*B 是不同且不共享任何结点的带头结点单链表；
@@ -944,6 +974,7 @@ bool LinkMergeSorted(LinkList A, LinkList *B) {
 
 若两条非循环单链表在某个数据结点处相交，由于每个结点只有一个后继，从相交点起必然共享同一条后缀。元素值相等不代表结点相同，应比较**结点地址**。
 
+
 ```cpp
 // 输入允许共享后缀；函数只读取链接，不修改或释放结点。
 LNode *LinkFirstCommon(LinkList A, LinkList B) {
@@ -978,6 +1009,7 @@ LNode *LinkFirstCommon(LinkList A, LinkList B) {
 
 结点增加 `prior` 指针，分别指向直接前驱和直接后继。这里先使用**带头结点、非循环**双链表：
 
+
 ```cpp
 typedef struct DNode {
     ElemType data;
@@ -1005,6 +1037,9 @@ bool InitDLinkList(DLinkList *L) {
 - 增加反向链接不会把线性表变成非线性结构。
 
 #### 双链表后插
+
+
+**在工作台运行这段代码**：[双链表后插](#workbench?algorithm=custom-array&sample=ch2-dlist-insert-after)——先保存原后继，再改四条链接。
 
 ```cpp
 // p 为本表中的有效结点，可为头结点。
@@ -1038,6 +1073,9 @@ bool DInsertAfter(DNode *p, ElemType value) {
 
 #### 双链表删除已知结点
 
+
+**在工作台运行这段代码**：[双链表删除已知结点](#workbench?algorithm=custom-array&sample=ch2-dlist-delete-node)——有 prior，删指定结点不必再找前驱。
+
 ```cpp
 // p 必须是本表中的数据结点，不能是头结点。
 bool DDeleteNode(DNode *p, ElemType *value) {
@@ -1057,6 +1095,7 @@ bool DDeleteNode(DNode *p, ElemType *value) {
 给定数据结点 `p`，可通过 `p->prior` 直接取得前驱，真正删除该结点为 $O(1)$，包括删除尾结点。这是它与单链表的重要区别。
 
 #### 双链表按位操作、查找与修改
+
 
 ```cpp
 DNode *DNodeAt(DLinkList L, int i) {
@@ -1126,6 +1165,7 @@ bool DDelete(DLinkList L, int i, ElemType *value) {
 
 #### 双链表清空与销毁
 
+
 ```cpp
 void DClear(DLinkList L) {
     if (L == NULL) {
@@ -1165,6 +1205,9 @@ L → [头结点] → [a1] → … → [an]
 
 空表时头结点的 `next` 指向它自己。本小节使用**头指针**调用常规函数：
 
+
+**在工作台运行这段代码**：[循环单链表判空](#workbench?algorithm=custom-array&sample=ch2-clist-empty)——尾结点指回头结点，终止条件是 p != L。
+
 ```cpp
 typedef LNode *CLinkList;
 
@@ -1199,6 +1242,7 @@ int CListLength(CLinkList L) {
 **终止条件：** 从首元结点开始，回到头结点时结束。不能沿用普通单链表的 `p != NULL`，否则会无限循环。
 
 #### 循环单链表定位与增删改查
+
 
 ```cpp
 LNode *CNodeAt(CLinkList L, int i) {
@@ -1289,6 +1333,7 @@ bool CDelete(CLinkList L, int i, ElemType *value) {
 
 #### 循环单链表遍历、清空与销毁
 
+
 ```cpp
 void CPrint(CLinkList L) {
     if (L == NULL) {
@@ -1337,6 +1382,7 @@ void DestroyCLinkList(CLinkList *L) {
 
 下面把两表连接为 A 在前、B 在后，保留 A 头结点、释放 B 头结点。**此函数参数是尾指针变量的地址，与上面的头指针接口不同。**
 
+
 ```cpp
 // 前置条件：两个有效且互不共享结点的带头结点循环单链表。
 // 成功后 *tailA 为结果尾指针，*tailB 置 NULL。
@@ -1368,6 +1414,7 @@ bool CConcatTails(CLinkList *tailA, CLinkList *tailB) {
 #### 循环双链表结构与基本操作
 
 带头结点循环双链表中，头结点的 `next` 指向首元结点、`prior` 指向尾结点；空表两个方向都指向头结点自身。
+
 
 ```cpp
 typedef DNode *CDLinkList;

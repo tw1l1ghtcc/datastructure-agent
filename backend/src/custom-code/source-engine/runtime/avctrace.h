@@ -152,6 +152,15 @@ static void __avc_l(const char* var, int idx, long key, unsigned long ptr, int m
     sprintf(b, "L|%s|%d|%ld|%lu|%d", var, idx, key, ptr, more);
     __avc_out(b);
 }
+/* 关键字字段是 char 的结点：末尾多一个 'c' 标记。
+ * 没有这个标记，渲染端只看见 65，只能画成 65（二叉树的 A 就变成 65 了）。
+ * 类型来自源码里的字段声明（见 instrument.js 的 keyField），不是猜的。 */
+static void __avc_lc(const char* var, int idx, long key, unsigned long ptr, int more)
+{
+    char b[600];
+    sprintf(b, "L|%s|%d|%ld|%lu|%d|c", var, idx, key, ptr, more);
+    __avc_out(b);
+}
 static void __avc_le(const char* var, int count, const char* shape)
 {
     char b[400];

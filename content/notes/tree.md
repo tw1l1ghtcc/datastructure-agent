@@ -227,6 +227,8 @@ $$
 
 以同高满二叉树的位置编号放入数组；对任意二叉树可以保留空位，从而维持双亲与左右孩子的编号关系。
 
+**在工作台运行这段代码**：[顺序存储的位置编号](#workbench?algorithm=custom-array&sample=ch5-sqtree-index)——2i 与 2i+1 定双亲孩子，used 区分空位与空字符。
+
 ```cpp
 typedef struct {
     char data[MAX_TREE_NODES + 1];
@@ -281,6 +283,8 @@ used 区分“没有结点”和“结点值恰好为某字符”，不依赖特
 
 #### 二叉链表与三叉链表
 
+**在工作台运行这段代码**：[二叉链表与三叉链表](#workbench?algorithm=custom-array&sample=ch5-bilink-build)——建树、按值查找、改值、插叶与删子树，一步步看结点怎么连。
+
 ```cpp
 typedef struct BiNode {
     char data;
@@ -318,6 +322,8 @@ typedef struct TriNode {
 两者均不能由“结点值”自动得到结点位置；一般二叉树查找值仍需要遍历。
 
 #### 普通二叉树的查找、修改与插删
+
+**在工作台运行这段代码**：[查找与插删](#workbench?algorithm=custom-array&sample=ch5-bilink-build)——只在空孩子位置插叶，删子树后原子树里的指针全部失效。
 
 ```cpp
 // 先序找到第一个值为 value 的结点，允许值重复。
@@ -386,6 +392,8 @@ bool DeleteBiChildSubtree(BiTree parent, bool leftSide) {
 
 #### 递归遍历函数
 
+**在工作台运行这段代码**：[前序遍历](#workbench?algorithm=binary-tree-preorder)——先访问根，再递归左右；[中序遍历](#workbench?algorithm=binary-tree-inorder)——左子树全部访问完才轮到根；[后序遍历](#workbench?algorithm=binary-tree-postorder)——左右都返回后才访问根。
+
 ```cpp
 void VisitBiNode(BiTree p) {
     printf("%c", p->data);
@@ -416,6 +424,8 @@ void PostOrder(BiTree T) {
 访问每个实际结点一次，时间 $O(n)$；递归栈 $O(h)$，平衡形态约 $O(\log n)$，斜树最坏 $O(n)$。不能把递归调用栈遗漏而写成辅助空间 $O(1)$。
 
 #### 非递归遍历的栈与队列工具
+
+**在工作台运行这段代码**：[非递归遍历的显式栈](#workbench?algorithm=custom-array&sample=ch5-iterative-traverse)——栈里放的下标就是还没访问的祖先。
 
 ```cpp
 typedef struct {
@@ -475,6 +485,8 @@ BiTree DequeueBi(BiQueue *Q) {
 
 #### 非递归先序与中序遍历
 
+**在工作台运行这段代码**：[非递归先序与中序](#workbench?algorithm=custom-array&sample=ch5-iterative-traverse)——先序出栈即访问，中序一路向左压到底再弹。
+
 ```cpp
 bool PreOrderIter(BiTree T) {
     BiStack S;
@@ -516,6 +528,8 @@ bool InOrderIter(BiTree T) {
 
 #### 单栈非递归后序遍历
 
+**在工作台运行这段代码**：[单栈非递归后序](#workbench?algorithm=custom-array&sample=ch5-iterative-traverse)——记一个 last，左右都走完才输出根。
+
 ```cpp
 bool PostOrderIter(BiTree T) {
     BiStack S;
@@ -545,6 +559,8 @@ bool PostOrderIter(BiTree T) {
 **易错点：** lastVisited 保存结点地址，不能只保存值；不同结点可能同值。不能在右子树处理前弹出根而丢失返回位置。时间 $O(n)$，所需栈 $O(h)$。
 
 #### 层序遍历与逐层统计
+
+**在工作台运行这段代码**：[层序遍历](#workbench?algorithm=binary-tree-level-order)——队列里同时存同一层的结点。
 
 ```cpp
 bool LevelOrder(BiTree T) {
@@ -594,6 +610,8 @@ bool GetTreeWidth(BiTree T, int *width) {
 
 #### 求高、计数、镜像与结构比较
 
+**在工作台运行这段代码**：[求高与计数](#workbench?algorithm=custom-array&sample=ch5-tree-stats)——高度是左右子树高度取较大值加一；[二叉树镜像](#workbench?algorithm=binary-tree-mirror)——交换左右孩子的每一步。
+
 ```cpp
 int BiHeight(BiTree T) {
     if (T == NULL) { return 0; }
@@ -642,6 +660,8 @@ bool SameBiTree(BiTree A, BiTree B) {
 
 #### 完全二叉树的层序判定函数
 
+**在工作台运行这段代码**：[完全二叉树的层序判定](#workbench?algorithm=custom-array&sample=ch5-complete-check)——见过空位之后又出现真结点，就不是完全二叉树。
+
 ```cpp
 // 返回值表示执行是否成功；isComplete 单独输出判断结果。
 bool CheckComplete(BiTree T, bool *isComplete) {
@@ -673,6 +693,8 @@ bool CheckComplete(BiTree T, bool *isComplete) {
 按左右顺序检查每个孩子位置，出现第一个空孩子位置后，只要再见到非空孩子，就不完全。本例 C 无左孩子却有右孩子 F，因此不完全。时间 $O(n)$，所需队列 $O(w)$。
 
 #### 祖先路径与最近公共祖先
+
+**在工作台运行这段代码**：[祖先路径与最近公共祖先](#workbench?algorithm=custom-array&sample=ch5-lca)——两条路径从根往下比，最后一个相同的下标就是答案。
 
 ```cpp
 // path 从根起记录结点地址，调用前 *length=0；容量至少为树高。
@@ -715,6 +737,8 @@ BiTree LowestCommonAncestor(BiTree T, BiTree a, BiTree b) {
 仅给先序序列不能唯一恢复一般二叉树；加入空子树标记就可以。约定 `#` 不作为真实结点值。
 
 本例的带空标记先序是 `ABD##E##C#F##`，含 n 个结点字符和 n+1 个空标记，共 2n+1 个标记。
+
+**在工作台运行这段代码**：[带空标记的先序建树](#workbench?algorithm=custom-array&sample=ch5-preorder-build)——读到空标记就退回，序列位置一路往后走。
 
 ```cpp
 BiTree ReadPreMarked(const char seq[], int size, int *pos, bool *ok) {
@@ -765,6 +789,8 @@ size 是输入标记数量，不包括 C 字符串末尾的 `\0`。单个 `#` �
 值重复时，根在中序中的位置可能不唯一；不能不加条件地说“两种遍历一定唯一”。
 
 #### 先序或后序加中序重建的函数
+
+**在工作台运行这段代码**：[二叉树重建](#workbench?algorithm=binary-tree-reconstruction)——中序定左右子树的范围，前序或后序定根。
 
 ```cpp
 // 一个 char 作为一个唯一标识；检查重复以及两组元素是否相同。
@@ -829,6 +855,8 @@ bool BuildWithIn(const char order[], const char in[], int n,
 - 后序：`ab+c*`，对应后缀表达式。
 - 普通中序：`a+b*c`，**丢失必要括号**；还原原表达式要输出括号。
 
+**在工作台运行这段代码**：[表达式与 DAG](#workbench?algorithm=plus:f/expression-dag)——同一棵表达式树里相同的子表达式怎么被共享。
+
 ```cpp
 // 前提：叶为单字符操作数，每个非叶都是二元运算符。
 void PrintInfixExpression(BiTree T) {
@@ -857,6 +885,8 @@ void PrintInfixExpression(BiTree T) {
 同一棵树按先序、中序、后序线索化，所得线索不同；必须知道采用哪种顺序。
 
 **易错点：** 不是每个结点都同时保存前驱和后继。某结点有真实左右孩子时，其两个指针都保留孩子，找遍历前驱或后继仍可能要沿子树或寻找双亲。
+
+**在工作台运行这段代码**：[二叉树线索化](#workbench?algorithm=threaded-binary-tree)——ltag / rtag 为 0 时指针是孩子，为 1 时是线索。
 
 ```cpp
 enum { LINK_TAG = 0, THREAD_TAG = 1 };
@@ -899,6 +929,8 @@ ThreadTree CopyToThreadNodes(BiTree T, bool *ok) {
 #### 三种线索化的统一访问动作
 
 本页实现**不带头结点**的线索树；遍历首项的空左线索为 NULL，末项若有空右指针，则设右线索为 NULL。
+
+**在工作台运行这段代码**：[三种线索化的访问动作](#workbench?algorithm=threaded-binary-tree)——访问到结点时只改空的指针域，不动孩子。
 
 ```cpp
 // pre 是当前遍历序列中刚刚访问的前一个结点。
@@ -971,6 +1003,8 @@ pre 必须随递归持续更新，不能每层递归都重新初始化。首结�
 
 #### 中序线索的前驱、后继与遍历
 
+**在工作台运行这段代码**：[中序线索的前驱与后继](#workbench?algorithm=threaded-binary-tree)——有线索就顺线索走，没有才回到孩子。
+
 ```cpp
 ThreadTree FirstInNode(ThreadTree T) {
     if (T == NULL) { return NULL; }
@@ -1035,6 +1069,8 @@ void ReverseInOrderThreaded(ThreadTree T) {
 本页函数是无头版本，不能直接传 H：否则把头当真实结点、循环不终止或访问错误。这张表只描述中序头结点，不应照搬去覆盖后序根的真实右孩子。
 
 #### 先序后继与后序前驱
+
+**在工作台运行这段代码**：[先序后继与后序前驱](#workbench?algorithm=threaded-binary-tree)——先序后继先看有没有左孩子，和后序前驱对称。
 
 ```cpp
 // 先序：有左孩子先走左，否则右指针就是孩子或后继线索。
@@ -1169,6 +1205,8 @@ void RemoveThreads(ThreadTree T) {
 
 用数组保存结点，每个结点记录双亲的数组下标；根的 parent=-1。本组下标从 0 开始，不使用完全二叉树编号公式。
 
+**在工作台运行这段代码**：[双亲表示法](#workbench?algorithm=custom-array&sample=ch5-parent-array)——找双亲 O(1)，找孩子要把整个数组扫一遍。
+
 ```cpp
 typedef struct {
     char data;
@@ -1232,6 +1270,8 @@ bool UpdatePTValue(PTree *T, int i, char value) {
 #### 双亲数组删除子树与下标重映射
 
 删除不能只把某个数组单元移走：所有子孙也要删除，剩余结点的双亲下标要更新。
+
+**在工作台运行这段代码**：[删除子树与下标语义](#workbench?algorithm=custom-array&sample=ch5-parent-array)——逐层把后代标成空位，别留指向已删结点的下标。
 
 ```cpp
 bool DeletePTSubtree(PTree *T, int root) {
@@ -1325,6 +1365,8 @@ void ClearChildTree(ChildTree *T) {
 #### 孩子兄弟表示与基本操作
 
 每个结点只保存第一个孩子和下一个兄弟：
+
+**在工作台运行这段代码**：[孩子兄弟表示](#workbench?algorithm=tree-forest-conversion)——左指针是第一个孩子，右指针是下一个兄弟。
 
 ```cpp
 typedef struct CSNode {
@@ -1452,6 +1494,8 @@ CSTree FindCSNode(CSTree F, char value) {
 
 孩子兄弟表示与二叉链表具有相同的两指针结构；概念转换可只改变解释，耗时 $O(1)$。若像下面这样创建独立类型的新对象，则要复制全部结点，时间和新对象空间都为 $O(n)$。
 
+**在工作台运行这段代码**：[树、森林与二叉树的转换](#workbench?algorithm=tree-forest-conversion)——左孩子右兄弟，转换与还原互为逆过程。
+
 ```cpp
 BiTree CopyForestToBinary(CSTree F, bool *ok) {
     if (!*ok || F == NULL) { return NULL; }
@@ -1527,6 +1571,8 @@ int CountForestRootsFromBinary(BiTree T) {
 **易错点：** 原树后根不是转换后二叉后序。本例二叉后序为 EDCBGFA，与森林中序 DEBCAGF 不同。不要只因名字中有“后”就机械对应。
 
 #### 孩子兄弟表示的遍历与统计函数
+
+**在工作台运行这段代码**：[树与森林的遍历](#workbench?algorithm=tree-forest-traversal)——先根遍历与对应二叉树的前序一致。
 
 ```cpp
 void PreOrderForest(CSTree F) {
@@ -1659,6 +1705,8 @@ $$
 
 用 1 基数组：1..n 是叶，n+1..2n-1 是内部结点；0 表示没有双亲或孩子。字符标识各不相同，本接口不把 `\0` 当成可编码符号。
 
+**在工作台运行这段代码**：[哈夫曼树的构造](#workbench?algorithm=huffman-coding)——每次挑两个权重最小的结点合并，WPL 一步步累加。
+
 ```cpp
 enum { HUFF_LEAF_LIMIT = 128, HUFF_NODE_LIMIT = 255 };
 
@@ -1748,6 +1796,8 @@ bool HuffmanWPL(const Huffman *H, long long *out) {
 
 前缀码允许从左到右即时译码，不需要符号间的分隔符。“唯一可译”不应无条件与“前缀码”当成同义词；前缀性质是更强的方便条件。
 
+**在工作台运行这段代码**：[哈夫曼编码](#workbench?algorithm=huffman-coding)——左 0 右 1，从根到叶的路径就是码字。
+
 ```cpp
 bool GetHuffmanCode(const Huffman *H, int leaf, char code[], int capacity) {
     if (H == NULL || code == NULL || leaf < 1 || leaf > H->leaves) {
@@ -1789,6 +1839,8 @@ int FindHuffmanLeaf(const Huffman *H, char symbol) {
 #### 文本编码与按树译码的函数
 
 本组把输入输出当 C 字符串，按单字节符号处理。文本中出现未登记符号、位串含非 0/1、译码停在内部结点或输出空间不足都返回 false，输出原值不变。
+
+**在工作台运行这段代码**：[编码与译码](#workbench?algorithm=huffman-coding)——编码查码表，译码顺着树往下走。
 
 ```cpp
 bool EncodeHuffman(const Huffman *H, const char text[],
@@ -1934,6 +1986,8 @@ int UnionBasic(UnionFind *U, int x, int y) {
 
 下面暂不压缩路径，以便单独看大小策略：
 
+**在工作台运行这段代码**：[并查集的合并](#workbench?algorithm=union-find)——按大小合并，避免长链退化。
+
 ```cpp
 int UnionBySizeOnly(UnionFind *U, int x, int y) {
     int rx = FindRootBasic(U, x);
@@ -1960,6 +2014,8 @@ int UnionBySizeOnly(UnionFind *U, int x, int y) {
 #### 两趟路径压缩与组合优化
 
 路径压缩在 Find 时，把搜索路径上的所有非根结点直接连接到根；集合划分和根所记录的集合大小不改变。
+
+**在工作台运行这段代码**：[路径压缩](#workbench?algorithm=union-find)——查找时把路径上的结点直接挂到根。
 
 ```cpp
 int FindRootCompress(UnionFind *U, int x) {
@@ -2050,6 +2106,8 @@ n=6，始终使用 UnionBySize；同大小时保留第一个根。
 #### 连通分量、判环与应用函数
 
 无向图中，初始每个顶点各成集合；逐条边合并两端，最后集合数就是连通分量数，包括孤立顶点。
+
+**在工作台运行这段代码**：[连通分量与判环](#workbench?algorithm=union-find)——合并成功才是一条新边，合并失败说明成环。
 
 ```cpp
 // edges[k][0]、edges[k][1] 为边端点；编号 0..n-1。

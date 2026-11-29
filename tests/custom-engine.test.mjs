@@ -186,3 +186,26 @@ test('不改输入数组的算法（接雨水）：能跑出步骤，提示指�
   assert.equal(/检测到 \d+ 行/.test(run.notice), false, '花括号都拆行了，不该报"挤一行"');
   assert.deepEqual(run.steps[0].array, [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1], '首步是输入数组本身');
 });
+
+/* ---------------- 结构族：开头"还没有结点"的步要裁掉（2026-11-29） ---------------- */
+
+test('结构族：开头还没有结点的步被裁掉，动画从第一个画出结构的步开始播', { skip: !engineHealth().ok && '本机没有 third_party 工具链' }, async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { traceProgram } = await import('../backend/src/custom-code/detect-engine.js');
+  const { createEngineProgramRun } = await import('../frontend/src/features/custom-code/engine-program.js');
+  const { layerOf } = await import('../frontend/src/features/custom-code/engine-frame.js');
+
+  /* 顺序存储那份样例最典型：前几十步在把 data/used 初始化，一个结点都还没有 */
+  const code = await readFile(new URL('../frontend/samples/ch5-sqtree-index.c', import.meta.url), 'utf8');
+  const runEngineProgram = createEngineProgramRun({
+    request: async (_path, { body }) => traceProgram({
+      code: body.code, lang: body.language, maxSteps: body.maxSteps, withLayers: body.withLayers,
+    }),
+  });
+  const run = await runEngineProgram({ code, language: 'c' });
+  assert.equal(run.structure, 'structure', '这段应走结构视图');
+  assert.ok(run.steps.length > 10);
+  assert.equal(run.steps.filter((step) => !layerOf(step)).length, 0, '裁完不该再有"空画布"的步');
+  assert.ok(layerOf(run.steps[0]), '第一步就要能画出结构');
+  assert.match(String(run.notice ?? ''), /开头 \d+ 步还没有可画的结构/, '裁掉多少步要写在说明里，不静默丢步');
+});

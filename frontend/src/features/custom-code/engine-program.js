@@ -57,12 +57,31 @@ export function looksLikeCpp(code) {
  * @param {{request:Function, now?:Function}} deps request(path, {body, signal})
  * @returns {(input:{code:string, language?:string, signal?:AbortSignal}) => Promise<object>}
  */
+/**
+ * 开头连续"画不出结构"的步要裁掉多少（没有任何 style 3/9/10 层的步）。
+ *
+ * 导出是为了**后端登记 run 时用同一条规则**：前端把开头 N 步裁掉再播，
+ * 后端若整段存，「问一步」按前端给的 stepIndex 就会读到另一步（答错步）。
+ * @param {Array} steps layerRun.steps
+ * @returns {number} 需要裁掉的步数（0 表示不用裁）
+ */
+export function drawableHeadCount(steps) {
+  const list = Array.isArray(steps) ? steps : [];
+  const first = list.findIndex((step) => (step.layers || []).some((layer) => [3, 9, 10].includes(layer.style)));
+  return first > 0 ? first : 0;
+}
+
 export function createEngineProgramRun({ request, now = () => Date.now() } = {}) {
   if (typeof request !== 'function') throw new Error('createEngineProgramRun 需要 request(path, opts)');
 
   return async function runEngineProgram({ code, language = 'c', signal, stdin = '' } = {}) {
     const data = await request('/api/detect/trace', {
-      body: { code, language, maxSteps: 4000, withLayers: true, ...(stdin ? { stdin } : {}) },
+      body: {
+        code, language, maxSteps: 4000, withLayers: true, ...(stdin ? { stdin } : {}),
+        /* register:true → 后端顺手把这次运行登记成 run。
+           「问一步」拿 runId 去问步骤问答，没有这条登记就只能 404（用户 2026-11-30）。 */
+        register: true,
+      },
       signal,
     });
     if (!data || data.ok !== true) {
@@ -90,21 +109,34 @@ export function createEngineProgramRun({ request, now = () => Date.now() } = {})
        数组窗口的"动画"是这套 CSS 带来的，全塞进 svg 卡片就只剩很淡的淡入，看起来像没有动画。
        **只有"每步恰好一个数组层"时才走数组链路**：宿主的数组视图一次只能画一个数组，
        多数组时（评审报告 §3.5）以前只取第一个、后面那个直接消失 —— 那种情况交给 svg 卡片，
-       每层一张卡，名称/字符标签/未知标记都保留。 */
-    const ARRAY_STYLES = new Set([1, 5, 6]);
+       每层一张卡，名称/字符标签/未知标记都保留（这条是复审定的规矩，不改）。 */
+    /* 一维数组（style 1/5/6）与"顺序栈 / 成员数组"（style 7 的竖向内存单元，data.cells）都是线性结构：
+       第三章、第五章的主菜单里它们本来就画成同一套格子（.bsviz），自定义代码没有理由换一张卡。 */
+    const ARRAY_STYLES = new Set([1, 5, 6, 7]);
     const allLayers = layerRun.steps.flatMap((step) => step.layers || []);
     const singleArray = layerRun.steps.every((step) => (step.layers || []).filter((l) => ARRAY_STYLES.has(l.style)).length <= 1);
     const isArrayRun = allLayers.length > 0 && singleArray && allLayers.every((layer) => ARRAY_STYLES.has(layer.style));
-    const arrayLayerOf = (layers) => (layers || []).find((item) => Array.isArray(item.data && item.data.values)) || null;
+    const hasStackLayer = allLayers.some((layer) => layer.style === 7);
+    /* style 7 的格子叫 cells（`[{ value, label }]`，cells[0] 是栈底）；style 1/5/6 叫 values。 */
+    const cellsOf = (layer) => (Array.isArray(layer && layer.data && layer.data.cells) ? layer.data.cells : null);
+    const arrayLayerOf = (layers) => (layers || []).find((item) => Array.isArray(item.data && item.data.values))
+      || (layers || []).find((item) => cellsOf(item))
+      || null;
     const valuesOf = (layers) => {
       const layer = arrayLayerOf(layers);
-      return layer ? layer.data.values.slice() : [];
+      if (!layer) return [];
+      const cells = cellsOf(layer);
+      if (cells) return cells.map((cell) => (cell && cell.value !== undefined ? cell.value : cell));
+      return layer.data.values.slice();
     };
     /* 标签（字符数组的 `h`/`i`、未初始化格的 `?`）与数组名必须一起带给宿主：
        只传数值的话（评审报告 §3.5）浏览器里会把 `h` 画成 104、把 `?` 画成 0。 */
     const labelsOf = (layers) => {
       const layer = arrayLayerOf(layers);
-      return layer && Array.isArray(layer.data.labels) ? layer.data.labels.slice() : [];
+      if (!layer) return [];
+      const cells = cellsOf(layer);
+      if (cells) return cells.map((cell) => (cell && cell.label !== undefined ? cell.label : ''));
+      return Array.isArray(layer.data.labels) ? layer.data.labels.slice() : [];
     };
     /* 引擎每步给的"谁在动"：roles.pointers（数组游标 / 结构指针）与 roles.focus1（本步改的格子）。
        数组链路（.bsviz-*）原本只认二分查找的 L/R/M，这两个字段是**附加**的：
@@ -116,25 +148,45 @@ export function createEngineProgramRun({ request, now = () => Date.now() } = {})
         const roles = layer.roles || {};
         for (const p of roles.pointers || []) pointers.push({ id: p.id, label: p.label, index: p.index, node: p.node });
         for (const f of roles.focus1 || []) if (Number.isInteger(f)) focus.push(f);
+        /* 顺序栈的"栈顶"就是数组视图里的一个游标：style 7 的层只给了 top 下标，
+           不补这一颗药丸，竖向内存单元改成横向格子后就看不到栈顶在哪了。 */
+        const top = layer.style === 7 && layer.data ? layer.data.top : null;
+        if (Number.isInteger(top) && top >= 0) {
+          const label = String(layer.data.topLabel || 'top');
+          pointers.push({ id: label, label, index: top, node: null });
+        }
       }
       return { pointers, focus: [...new Set(focus)] };
     };
 
-    const lastIndex = layerRun.steps.length - 1;
+    /* 结构族（树/链表/图）里，程序开头常常有一大段"还没有结点"的步
+       —— 申明数组、把 `used[]` 清零、建第一个结点之前的那几步。
+       这段在结构视图里只能画成空画布（连结点都没有），看起来像"坏了"。
+       所以把**开头连续的空步**裁掉，从第一个真能画出结构的步开始播；
+       裁了多少、为什么裁写在说明里，不静默丢步（与 buildLayerRun 里"前面的空白步丢掉"同一条规矩）。 */
+    const trimmedHead = drawableHeadCount(layerRun.steps);
+    const drawableSteps = trimmedHead ? layerRun.steps.slice(trimmedHead) : layerRun.steps;
+    const lastIndex = drawableSteps.length - 1;
+    const headTrimNote = trimmedHead
+      ? '开头 ' + trimmedHead + ' 步还没有可画的结构（这段在建树/初始化数组），动画从第一个画出结构的步开始。'
+      : null;
     /* 轨迹被截断（步骤超过 maxSteps）时，末步**不是**程序的最终结果：
        播放器可以"播到轨迹末尾"，但不能标成 done，也不能把中间状态当 result（评审报告 §3.6）。 */
     const truncated = Boolean(data.truncated);
-    const steps = layerRun.steps.map((step, index) => {
+    const steps = drawableSteps.map((step, index) => {
       const line = step.lineId || '1';
       const values = valuesOf(step.layers);
-      const prevValues = index > 0 ? valuesOf(layerRun.steps[index - 1].layers) : values;
-      const changed = values.some((v, i) => v !== prevValues[i]);
+      const prevValues = index > 0 ? valuesOf(drawableSteps[index - 1].layers) : values;
+      /* 本步变了的格子：引擎没给 focus1 时（顺序栈 style 7 就是这种情况）用它兜底，
+         否则"写入的格子"不会高亮，画面看起来像没在动。 */
+      const changedIndex = values.findIndex((v, i) => v !== prevValues[i]);
+      const changed = changedIndex >= 0;
       const roles = rolesOf(step.layers);
       const layer = arrayLayerOf(step.layers);
       const isLast = index === lastIndex;
       /* 变量面板只显示**可证实**的东西：本步行号、当前聚焦格、游标。
          以前 `writes: 0` 是写死的，明明有写入也显示 0（评审报告 §3.9）。 */
-      const focusIndex = roles.focus.length ? roles.focus[0] : null;
+      const focusIndex = roles.focus.length ? roles.focus[0] : (isArrayRun ? changedIndex : null);
       return {
         schemaVersion: '1.0',
         algorithm: 'custom-engine',
@@ -158,11 +210,22 @@ export function createEngineProgramRun({ request, now = () => Date.now() } = {})
         /* 数组链路用的附加字段（不参与 Step v1 语义）：本步的游标 + 被改的格子 */
         pointers: isArrayRun ? roles.pointers : [],
         focus: isArrayRun ? roles.focus : [],
+        /* 效仿主菜单的"比较变色 / 交换动效"：标记由 engine-layers 的 annotateCompareSwap 产出，
+           这里平铺成 step 级字段（渲染端 prototype-array.js 直接用） */
+        compares: isArrayRun ? (layer?.roles?.compares || []).map((item) => ({ index: item.index, group: item.group })) : [],
+        swap: isArrayRun ? ((layer?.roles?.swaps || [])[0] || null) : null,
+        /* 跨结构搬移：这一步"从哪一格搬到哪一格"（engine-layers 按源码配对算出）。
+           之前没往 step 上传，渲染端只能看到 layer.roles.flows；两处都给，画箭头时手边有数据。 */
+        flows: step.flows || [],
+        /* 这一步在执行哪个函数、第几层调用（来自引擎的 E/X 事件）。
+           结构视图的图例要显示"调用深度 N（函数名）"，这里漏带就等于白算。 */
+        call: step.call ?? null,
         description: '第 ' + line + ' 行',
         note: '第 ' + line + ' 行',
         done: isLast && !truncated && !data.abnormalExit,
-        /* 截断 / 异常退出时不能把这一步的数组当成"程序的最终结果" */
-        result: isLast && isArrayRun && !truncated && !data.abnormalExit ? values : null,
+        /* 截断 / 异常退出时不能把这一步的数组当成"程序的最终结果"。
+           顺序栈（style 7）的"最后一格"只是弹出后留下的旧值，不是结果，所以不冒充 result。 */
+        result: isLast && isArrayRun && !hasStackLayer && !truncated && !data.abnormalExit ? values : null,
         layers: step.layers,
       };
     });
@@ -182,13 +245,14 @@ export function createEngineProgramRun({ request, now = () => Date.now() } = {})
       : null;
     return {
       /* 说明优先级：异常退出 > 截断 > 没有结构 > 插桩降级 > 采样上限 > stdin > 后端其它说明 */
-      notice: exitNote || truncatedNote || noStructureNote || degradedNote || sampledNote || stdinNote || data.note || null,
-      noticeIsInfo: Boolean(data.autoSwitched || noStructureNote || sampledNote || stdinNote) && !degradedNote && !exitNote && !truncated,
+      notice: exitNote || truncatedNote || noStructureNote || degradedNote || headTrimNote || sampledNote || stdinNote || data.note || null,
+      noticeIsInfo: Boolean(data.autoSwitched || noStructureNote || sampledNote || headTrimNote || stdinNote) && !degradedNote && !exitNote && !truncated,
       abnormalExit: Boolean(data.abnormalExit),
       truncated,
       exitCode: data.exitCode ?? null,
       langUsed: data.langUsed || language,
-      runId: 'engine-' + now().toString(36),
+      /* 后端登记过就用它的 runId（步骤问答按这个 id 查），拿不到才退回本地 id */
+      runId: data.runId || ('engine-' + now().toString(36)),
       algorithm: 'custom-engine',
       plus: true,
       plusId: 'engine/program',

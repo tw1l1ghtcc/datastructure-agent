@@ -39,11 +39,15 @@ try {
   for(let index=0;index<run.steps.length;index++){
     if(index)await page.click('#nextBtn');
     assert.equal(await page.locator('#code-lines .active').getAttribute('data-line-id'),run.steps[index].lineId);
-    const tables=page.locator('.level-order-tables table');
-    const queue=await tables.nth(1).locator('tbody tr').evaluateAll(rows=>rows.map(row=>[row.cells[0].textContent,Number(row.cells[1].textContent)]));
-    assert.deepEqual(queue,run.steps[index].variables.queue.map(entry=>[entry.id,entry.level]));
+    // 001 统一标准：层序遍历改走结构视图。队列成员＝"在队列中"的节点，已访问节点带角标
+    assert.equal(await page.locator('.treeviz [data-node-id]').count(),run.steps[index].variables.nodes.length);
+    const onQueue=await page.locator('.treeviz .treeviz-node.is-onstack').count();
+    const expectedOnQueue=run.steps[index].variables.queue.length;
+    assert.equal(onQueue,expectedOnQueue,'队列成员数应与结构视图"在队列中"的节点数一致');
+    const visited=await page.locator('.treeviz .treeviz-node.is-visited').count();
+    assert.equal(visited,run.steps[index].variables.order.length,'已访问节点数应与访问顺序一致');
   }
-  assert.match(await page.locator('.level-order-tables').innerText(),/B → C/);
+  assert.equal(await page.locator('.treeviz .treeviz-node.is-visited').count(),4,'结束时四个节点都已访问');
   await page.click('#prevBtn');
   await page.click('#resetBtn');
   assert.equal(await page.locator('#varValue').innerText(),'空');
@@ -56,7 +60,7 @@ try {
   await page.getByLabel('D 的左孩子',{exact:true}).selectOption('A');
   await page.click('#startBtn');
   await page.waitForFunction(()=>document.querySelector('#msgBox').textContent.includes('环或被重复引用'));
-  assert.equal(await page.locator('.level-order-tables').count(),1);
+  assert.equal(await page.locator('.treeviz').count(),1,'非法输入不应再生成第二个结构视图');
   await page.getByLabel('D 的左孩子',{exact:true}).selectOption('');
   await page.click('#tree-back');await page.fill('#tree-nodes','Solo');await page.click('#tree-next');
   await page.selectOption('#tree-root','Solo');

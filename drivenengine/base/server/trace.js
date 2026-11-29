@@ -30,7 +30,8 @@ function parseTrace(text) {
         else events.push(['HF', Number(p[2]) || 0, +p[3] || 0]);
         break;
       case 'L':
-        events.push(['L', p[1] || '', +p[2] || 0, p[3] || '', Number(p[4]) || 0, +p[5] || 0]);
+        /* 第 7 段是关键字字段的类型标记（'c' = char）；丢了它，二叉树的 'A' 只能画成 65 */
+        events.push(['L', p[1] || '', +p[2] || 0, p[3] || '', Number(p[4]) || 0, +p[5] || 0, p[6]]);
         break;
       case 'LE': events.push(['LE', p[1] || '', +p[2] || 0, p[3] || 'list']); break;
       /* N / NE / M：统一图模型（PLAN_VIEWPORT §2）

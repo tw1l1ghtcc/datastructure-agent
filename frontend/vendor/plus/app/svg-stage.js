@@ -25,6 +25,26 @@ import { primBox, chipBox, profileOf } from './layout-policy.js';
 import { upsertPrim, applyAnim, clearAnim } from './prim-dom.js';
 
 export const CARD_CANVAS_HEIGHT = 300;   // 与 canvas-stage 同名同义（viz-window 直接 import 这个名字）
+/* 数组卡的最小可读宽度（用户 2026-11-30：「数字缩略不显示、左右被裁剪」）。
+ * 一维数组每格至少留 44px（4 位数字放得下），格数多的时候画布就按这个宽度画，
+ * 由 .avc-svg-wrap 横向滚动 —— 而不是把格子压扁、把值截成「4…」、把两端裁掉。 */
+export const ARRAY_MIN_CELL_W = 44;
+const ARRAY_STYLES = new Set([1, 5, 6]);
+export function arrayLayerCards(layer) {
+  return Boolean(layer && ARRAY_STYLES.has(layer.style));
+}
+export const ARRAY_MAX_CANVAS_W = 3200;   // 画布别宽到荒唐：再长就压缩字距，宁可不放大
+export function neededArrayWidth(layer, visibleW) {
+  const w = Math.max(0, Math.round(Number(visibleW) || 0));
+  if (!arrayLayerCards(layer)) return w;
+  const d = (layer && layer.data) || {};
+  const n = Array.isArray(d.values) ? d.values.length : (Array.isArray(d.cells) ? d.cells.length : 0);
+  if (!n) return w;
+  /* gap 取 fitRow 的同一个公式（max(4, min(14, 260/n))），算出来的每格宽才真的接近 ARRAY_MIN_CELL_W */
+  const gap = Math.max(4, Math.min(14, Math.round(260 / n)));
+  const need = Math.round(n * ARRAY_MIN_CELL_W + (n - 1) * gap + 32);
+  return Math.min(Math.max(w, need), Math.max(w, ARRAY_MAX_CANVAS_W));
+}
 export const CARD_MIN_HEIGHT = 130;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -70,6 +90,19 @@ export function createStage(host) {
     const header = doc.createElement('header');
     const b = doc.createElement('b');
     b.textContent = layer.title || layer.id || ('layer' + index);
+    /* 名字旁边的来源角标：静态分析（源码里就认出了结构类型）/ 运行期观测（只在跑起来后才看到）。
+       用户 2026-11-29：要能一眼看出这张卡是"读代码推出来的"还是"跑出来才有的"。 */
+    const origin = layer.data && layer.data.origin;
+    if (origin) {
+      const badge = doc.createElement('em');
+      badge.className = 'avc-origin avc-origin-' + origin;
+      badge.textContent = origin === 'static' ? '静态分析' : '运行期观测';
+      badge.title = origin === 'static'
+        ? '这个结构的类型是静态识别器从源码判定出来的'
+        : '这个数组只在运行时被插桩观测到，源码里没有匹配的结构模板';
+      b.appendChild(doc.createTextNode(' '));
+      b.appendChild(badge);
+    }
     const span = doc.createElement('span');
     span.textContent = (RENDERERS[layer.style]?.cls || '') + ' · style ' + layer.style + layerHint(layer);
     header.appendChild(b);
@@ -103,6 +136,7 @@ export function createStage(host) {
       const id = ids[i];
       if (!cards.has(id)) cards.set(id, makeCard(layer, i));
       const rec = cards.get(id);
+      rec.layer = layer;
       const hd = rec.card.querySelector('header');
       if (hd) hd.setAttribute('data-size', measure(rec).w + 'x' + rec.height);
       const span = rec.card.querySelector('header span');
@@ -122,13 +156,18 @@ export function createStage(host) {
     const r = layoutW ? null : (rec.card && rec.card.getBoundingClientRect ? rec.card.getBoundingClientRect() : null);
     const raw = Math.max(240, Math.round(layoutW || (r && r.width) || (host && host.clientWidth) || 800));
     if (rec.lastW == null || Math.abs(raw - rec.lastW) >= 24) rec.lastW = raw;
-    return { w: rec.lastW, h: rec.height };
+    /* 数组卡可能比可见区更宽（不压格、不截断）：可见宽度留一份，resize() 据此决定要不要横向滚动 */
+    rec.visibleW = rec.lastW;
+    const w = neededArrayWidth(rec.layer, rec.lastW);
+    return { w, h: rec.height, visible: rec.lastW };
   }
   function resize() {
     for (const rec of cards.values()) {
-      const { w, h } = measure(rec);
+      const { w, h, visible } = measure(rec);
       rec.svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       rec.svg.style.height = h + 'px';
+      /* 比可见区宽 → 按像素宽画（外层横向滚动）；否则维持原来的 100% 自适应 */
+      rec.svg.style.width = w > visible + 1 ? w + 'px' : '100%';
     }
   }
 
@@ -354,13 +393,102 @@ export function createStage(host) {
     });
   } catch (e) { void e; }
 
+  /**
+   * 舞台级箭头层（用户 2026-11-29）：跨卡片的"赋值去向"虚线**不能画在卡内 SVG** ——
+   * 每张卡有自己的 viewBox，终点落在卡外就被裁掉，看着像"箭头撇出去就没了"。
+   * 这里在舞台（.plus-viz 容器）上铺一层绝对定位的 <svg class="avc-flow-layer">，
+   * 两张卡的格子都按**舞台坐标系**换算出中心点，再画贝塞尔虚线 + 两端箭头 + 标签；
+   * 格子描边高亮仍留在各自卡内（不受裁剪影响）。每帧重建，节点数很少。
+   */
+  function renderStageFlows(layers) {
+    const doc = host.ownerDocument;
+    let flowSvg = host.querySelector('.avc-flow-layer');
+    if (!flowSvg) {
+      flowSvg = doc.createElementNS(SVG_NS, 'svg');
+      flowSvg.setAttribute('class', 'avc-flow-layer');
+      flowSvg.setAttribute('aria-hidden', 'true');
+      host.appendChild(flowSvg);
+    }
+    while (flowSvg.firstChild) flowSvg.removeChild(flowSvg.firstChild);
+    const w = host.clientWidth || 0;
+    const h = host.clientHeight || 0;
+    flowSvg.setAttribute('viewBox', '0 0 ' + Math.max(1, w) + ' ' + Math.max(1, h));
+    flowSvg.setAttribute('width', String(Math.max(1, w)));
+    flowSvg.setAttribute('height', String(Math.max(1, h)));
+    if (!w || !h) return 0;
+
+    const box = host.getBoundingClientRect();
+    const idByTitle = new Map();
+    for (const layer of layers || []) {
+      if (!layer) continue;
+      idByTitle.set(layer.title || layer.id, layer.id);
+      idByTitle.set(layer.id, layer.id);
+    }
+    const cellCenter = (title, index) => {
+      const id = idByTitle.get(title) || title;
+      const el = primElement(id, 'cell-' + index) || primElement(id, 'cell:' + index);
+      if (!el || typeof el.getBoundingClientRect !== 'function') return null;
+      const r = el.getBoundingClientRect();
+      if (!r || !r.width) return null;
+      return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, w: r.width, h: r.height };
+    };
+
+    let drawn = 0;
+    for (const layer of layers || []) {
+      const flows = (layer && layer.roles && layer.roles.flows) || [];
+      for (const flow of flows) {
+        const from = cellCenter(flow.from.array, flow.from.index);
+        const to = cellCenter(flow.to.array, flow.to.index);
+        if (!from || !to) continue;
+        /* 两端各往上/下让出半径，箭头不插进格子里 */
+        const dy = Math.sign(to.y - from.y) || 1;
+        const y1 = from.y + dy * (from.h / 2);
+        const y2 = to.y - dy * (to.h / 2);
+        const midY = (y1 + y2) / 2;
+        const path = doc.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', 'M' + from.x + ' ' + y1
+          + ' C' + from.x + ' ' + midY + ' ' + to.x + ' ' + midY + ' ' + to.x + ' ' + y2);
+        path.setAttribute('class', 'avc-flow-line');
+        flowSvg.appendChild(path);
+
+        const head = doc.createElementNS(SVG_NS, 'path');
+        const s = 5;
+        head.setAttribute('d', 'M' + (to.x - s) + ' ' + (y2 - dy * s * 1.4)
+          + ' L' + to.x + ' ' + y2 + ' L' + (to.x + s) + ' ' + (y2 - dy * s * 1.4));
+        head.setAttribute('class', 'avc-flow-head');
+        flowSvg.appendChild(head);
+
+        /* 标签贴在中点；落在舞台外就夹到内侧，保证永远可见 */
+        const label = doc.createElementNS(SVG_NS, 'text');
+        label.setAttribute('class', 'avc-flow-label');
+        label.textContent = flow.from.array + '[' + flow.from.index + '] → ' + flow.to.array + '[' + flow.to.index + ']';
+        label.setAttribute('x', String(Math.min(Math.max(8, (from.x + to.x) / 2), Math.max(8, w - 8))));
+        label.setAttribute('y', String(Math.min(Math.max(12, midY), Math.max(12, h - 6))));
+        label.setAttribute('text-anchor', 'middle');
+        flowSvg.appendChild(label);
+        drawn += 1;
+      }
+    }
+    host.dataset.flowCount = String(drawn);
+    return drawn;
+  }
+
   return {
-    render,
+    render: (layers, opt) => {
+      const result = render(layers, opt);
+      try { renderStageFlows(layers || []); } catch (e) { void e; }
+      return result;
+    },
+    renderStageFlows,
     clear,
     resize,
     metrics: () => lastMetrics,
     cardCount: () => cards.size,
     host,
+    /** 跨卡片虚线箭头用：某层某个图元（例如 `cell:3`）对应的 DOM 元素 */
+    primElement: (layerId, key) => cards.get(layerId)?.byKey?.get(key)?.el ?? null,
+    /** 跨卡片虚线箭头用：某层的卡片元素（量位置用） */
+    cardElement: (layerId) => cards.get(layerId)?.card ?? null,
     /** 测试/调试用：某层当前的元素数与动画类分布 */
     snapshot: (id) => {
       const rec = cards.get(id);

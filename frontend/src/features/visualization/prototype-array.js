@@ -3,7 +3,8 @@
 import { arraySearch } from '../workbench/array-search.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const SORT_ALGORITHMS = ['bubble-sort', 'insertion-sort', 'binary-insertion-sort', 'shell-sort', 'selection-sort', 'quick-sort', 'heap-sort', 'merge-sort'];
+// 排序清单的唯一来源：workbench/sort-algorithms.js
+import { SORT_ALGORITHMS } from '../workbench/sort-algorithms.js';
 
 function svgElement(name, attributes, text) {
   const node = document.createElementNS(SVG_NS, name);
@@ -17,6 +18,10 @@ const MARKERS = [
   { key: 'right', label: 'R', y: 14 },
   { key: 'mid', label: 'M', y: 34 },
 ];
+
+/* 自由指针（自定义代码的 i / j / top…）落在空行上：L/R/M 没用掉的档位，从下往上挑，
+   同一格有多个指针就上下叠一层（与 vendor/plus/app/host-frame.js 的做法一致）。 */
+const FREE_MARKER_ROWS = [54, 34, 14];
 
 function markerIndex(variables, key) {
   if (!variables || (key !== 'mid' && variables.left > variables.right)) return null;
@@ -42,6 +47,10 @@ function isComparing(algorithm, variables, index, event) {
     case 'quick-sort': return v.i === index || v.j === index || v.low === index || v.high === index;
     case 'heap-sort': return v.i === index || v.largest === index;
     case 'shell-sort': return v.j === index || (v.j !== null && v.j - v.gap === index);
+    // 002 示例库新案例：鸡尾酒排序一次比较相邻两格（index 较小格）
+    case 'cocktail-sort': return v.index !== null && (index === v.index || index === v.index + 1);
+    // 002 示例库新案例：胜者树比较的是两个叶子下标，选中时高亮胜者
+    case 'tournament-sort': return index === v.left || index === v.right || index === v.pick;
     case 'merge-sort':
       // temp uses local offsets; only original-array positions belong on this chart.
       if (index < v.low || index > v.high) return false;
@@ -61,6 +70,10 @@ function isSorted(algorithm, variables, index) {
     case 'selection-sort': return v.i !== null && index < v.i;
     case 'insertion-sort': return v.i !== null && index < v.i;
     case 'heap-sort': return v.heapSize !== null && index >= v.heapSize;
+    // 002：两端夹逼——左右已归位的段都算有序
+    case 'cocktail-sort': return index < v.settledLeft || index >= v.size - v.settledRight;
+    // 002：胜者树每轮确定一个位置，下标小于 settled 的都已有序
+    case 'tournament-sort': return Number.isInteger(v.settled) && index < v.settled;
     default: return false;
   }
 }
@@ -110,6 +123,13 @@ export function buildPrototypeArrayFrame(step, { previous, enter, reduced }) {
   );
 
   const barWidth = spacing * 0.6;
+  /* 效仿主菜单：自定义代码里"谁在被比较 / 谁刚被交换"由引擎标出来（engine-layers 的
+     annotateCompareSwap），这里只负责表现：比较→变色（多组比较标序号），交换→动效标识。 */
+  const compareMarks = Array.isArray(step.compares) ? step.compares : [];
+  const compareGroups = new Set(compareMarks.map((item) => item.group ?? 1));
+  const showCompareIndex = compareGroups.size > 1;
+  const swapPair = Array.isArray(step.swap) ? step.swap : null;
+
   array.forEach((value, index) => {
     const x = center(index);
     const y = yFor(value);
@@ -122,6 +142,20 @@ export function buildPrototypeArrayFrame(step, { previous, enter, reduced }) {
     if ((!sorting || sortingActive) && index === variables.mid) cell.classList.add('is-mid');
     if (found) cell.classList.add('is-found');
     if (custom && event === 'write' && index === variables.index) cell.classList.add('is-comparing');
+    /* 本步在比较的格子：变色；同一行有多组比较时给每格标上是第几组 */
+    const mark = compareMarks.find((item) => item.index === index);
+    if (mark) {
+      cell.classList.add('is-comparing');
+      if (showCompareIndex) {
+        const badge = svgElement('g', { class: 'prototype-compare-badge' });
+        badge.append(
+          svgElement('circle', { cx: x + spacing / 2 - 6, cy: top - 26, r: 7 }),
+          svgElement('text', { x: x + spacing / 2 - 6, y: top - 23, 'text-anchor': 'middle' }, String(mark.group ?? 1)),
+        );
+        cell.append(badge);
+      }
+    }
+    if (swapPair && (index === swapPair[0] || index === swapPair[1])) cell.classList.add('is-swapping');
     
     // 修复：使用具体的映射逻辑来高亮排序状态
     if (sorting) {
@@ -163,7 +197,31 @@ export function buildPrototypeArrayFrame(step, { previous, enter, reduced }) {
         duration: 320, easing: 'ease-out',
       });
     }
+    /* 交换动效（自定义代码）：两格的值互相"飞过去"，再配合上方那对 ⇄ 箭头 */
+    if (!reduced && swapPair && (index === swapPair[0] || index === swapPair[1])) {
+      const other = index === swapPair[0] ? swapPair[1] : swapPair[0];
+      const offset = center(other) - center(index);
+      valueMark.animate([
+        { transform: 'translateX(0)', opacity: 1 },
+        { transform: `translateX(${offset}px)`, opacity: 0.35, offset: 0.5 },
+        { transform: 'translateX(0)', opacity: 1 },
+      ], { duration: 420, easing: 'cubic-bezier(.22,.68,.32,1)' });
+    }
   });
+
+  /* 交换标识：在两格之间画一对反向箭头（只在真的发生交换的那一帧出现） */
+  if (swapPair && swapPair.length === 2) {
+    const xa = center(swapPair[0]);
+    const xb = center(swapPair[1]);
+    const yMid = top - 34;
+    const arrow = svgElement('g', { class: 'prototype-swap-badge', 'data-swap': swapPair.join('-') });
+    arrow.append(
+      svgElement('path', { d: `M ${xa} ${yMid} H ${xb}`, fill: 'none' }),
+      svgElement('path', { d: `M ${xb} ${yMid + 7} H ${xa}`, fill: 'none' }),
+      svgElement('text', { x: (xa + xb) / 2, y: yMid - 6, 'text-anchor': 'middle' }, '⇄'),
+    );
+    chart.append(arrow);
+  }
 
   for (const range of ranges) {
     if (range.size === 0) continue;
@@ -195,6 +253,48 @@ export function buildPrototypeArrayFrame(step, { previous, enter, reduced }) {
     if (!reduced && from !== x) {
       const start = from === null ? { opacity: 0 } : { transform: `translateX(${from - x}px)` };
       marker.animate([start, { opacity: 1, transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' });
+    }
+  }
+
+  /* 自由指针：名字不是 L/R/M 的游标（自定义代码的 top / i / j / cur…）。
+     宿主的三行语义只认 L/R/M，所以这些指针以前在数组视图上**根本不显示** ——
+     顺序栈换成横向格子后连"栈顶在哪"都看不出来。这里用同一套 .prototype-marker 胶囊画在空行，
+     位置变化同样补 260ms 补间；只认 step.pointers（Step v1 之外的附加字段），
+     主菜单的排序/查找不带这个字段，行为一个字节都不变。 */
+  const freePointers = Array.isArray(step.pointers) ? step.pointers : [];
+  if (freePointers.length) {
+    const usedRows = new Set(MARKERS
+      .filter(({ key }) => Number.isInteger(markerIndex(variables, key)))
+      .map(({ y }) => y));
+    const freeRows = FREE_MARKER_ROWS.filter(y => !usedRows.has(y));
+    const stacked = new Map();
+    for (const pointer of freePointers) {
+      const name = String(pointer?.id ?? pointer?.label ?? 'ptr');
+      if (MARKERS.some(({ key }) => key === name)) continue;      // 已在三行语义里画过
+      const index = Number(pointer?.index);
+      if (!Number.isInteger(index) || index < 0 || index >= array.length) continue;
+      const raw = String(pointer.label ?? name);
+      /* 屏上只放短名（"top（栈顶）" → "top"），全名留给变量面板 */
+      const text = raw.replace(/（[^）]*）/g, '').trim() || raw;
+      const row = stacked.get(index) || 0;
+      stacked.set(index, row + 1);
+      const y = freeRows[Math.min(row, freeRows.length - 1)];
+      const x = center(index);
+      const width = Math.max(16, 8 + text.length * 7);
+      const marker = svgElement('g', { class: 'prototype-marker is-free', 'data-ptr': name });
+      marker.append(
+        svgElement('rect', { x: x - width / 2, y: y - 9, width, height: 16, rx: 4 }),
+        svgElement('text', { x, y: y + 2, 'text-anchor': 'middle' }, text),
+      );
+      chart.append(marker);
+      const before = (Array.isArray(previous?.pointers) ? previous.pointers : [])
+        .find(item => String(item?.id) === name);
+      const fromIndex = Number(before?.index);
+      const from = enter || !Number.isInteger(fromIndex) ? null : center(fromIndex);
+      if (!reduced && from !== x) {
+        const start = from === null ? { opacity: 0 } : { transform: `translateX(${from - x}px)` };
+        marker.animate([start, { opacity: 1, transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' });
+      }
     }
   }
 

@@ -3,23 +3,29 @@
  */
 
 import { dAlgorithm } from '../workbench/d-algorithms.js';
+import { SORT_ALGORITHMS as SORT_ALGORITHM_IDS, SORT_TITLES } from '../workbench/sort-algorithms.js';
 import { createDStateTable } from './d-state-table.js';
 import { gAlgorithm } from '../workbench/g-algorithms.js';
-import { createGStateTable } from './g-state-table.js';
-import { createLevelOrderTable } from './level-order-table.js';
+import { createStructureView, usesTreeView, structureAdapterFor } from './tree-view.js';
+import { buildGraphPreview } from './bfs-preview.js';
+import { layerOf, structureKindOf, structureKindLabel, frameFromLayer, graphFromLayer, graphStepVariables, createLayerAdapter } from '../custom-code/engine-frame.js';
 import { dataAlgorithm as cAlgorithm } from '../workbench/data-algorithms.js';
 import { createCStateTable } from './c-state-table.js';
-import { createUnionFindTable } from './union-find-table.js';
 import { createVisualization } from './index.js';
 import { arraySearch } from '../workbench/array-search.js';
 import { graphAlgorithm } from '../workbench/graph-algorithms.js';
 import { createExplanationPanel } from './explanation-panel.js';
 import { describeGraphStep } from './graph-explanation.js';
-import { buildGraphPreview } from './bfs-preview.js';
+import { codeLineOf } from '../workbench/display-source.js';
+import { createCompanionPanel } from '../custom-code/companion-views.js';
 import { buildPrototypeArrayFrame } from './prototype-array.js';
+import { createGraphLegend } from './graph-legend.js';
+import { createCustomListView } from './custom-list-view.js';
+import { swapSceneChild } from './scene-slot.js';
 import { createPlusView, plusCase, isPlus } from './ext/plus-bridge.js';
 
-const SORT_ALGORITHMS = ['bubble-sort', 'insertion-sort', 'binary-insertion-sort', 'shell-sort', 'selection-sort', 'quick-sort', 'heap-sort', 'merge-sort'];
+// 排序清单的唯一来源：workbench/sort-algorithms.js
+const SORT_ALGORITHMS = SORT_ALGORITHM_IDS;
 
 const TEMPLATE = `
 <div class="win-bar">
@@ -90,9 +96,14 @@ export function createVizWindow(host, {
   root.dataset.win = 'viz';
   const c = cAlgorithm(algorithm);
   const g = gAlgorithm(algorithm);
-  const levelOrder = algorithm === 'binary-tree-level-order';
-  const scrollableTreeTable = g && !levelOrder;
   const unionFind = algorithm === 'union-find';
+  const graph = graphAlgorithm(algorithm);
+  /* 001 统一标准：哪些算法走结构视图由 tree-view.js 的标准注册表决定，
+     这里不再散点判断算法 id。未注册的算法（第七章/第八章那些表视图）仍走状态表。 */
+  const structured = usesTreeView(algorithm);
+  const structureAdapter = structureAdapterFor(algorithm);
+  const structureTitle = g?.title ?? c?.title ?? graph?.title ?? (unionFind ? '并查集' : null);
+  const structureViewName = graph ? '图视图' : '树视图';
   /* 合并（PR #66 §1）：主分支把"排序"扩成 8 种，我们的 plus 示例也要用同一套窗口 */
   const sorting = SORT_ALGORITHMS.includes(algorithm);
   const plusId = isPlus(algorithm) ? algorithm : null;
@@ -103,51 +114,38 @@ export function createVizWindow(host, {
     root.querySelector('.win-sub').textContent = structured ? '自定义代码 · 结构视图' : '自定义代码 · 数组视图';
     root.querySelector('.vh-sub').textContent = '按实际执行记录播放';
     const legend = root.querySelector('.viewport-legend');
-    legend.hidden = false;
+    legend.hidden = structured;   // 结构族的图例由 treeviz / 图预览自己画，这里不再重复
     legend.setAttribute('aria-label', structured ? '结构图例' : '数组写入图例');
     legend.innerHTML = structured
       ? '<span><b class="legend-right">橙</b> 药丸＝指针变量现在指哪个结点</span>'
       : '<span><b class="legend-mid">蓝</b> 药丸＝本行游标（i / j …）</span><span><b class="legend-right">橙</b> 本步写入的格子</span>';
   }
   const custom = algorithm === 'custom-array';
-  const graph = graphAlgorithm(algorithm);
   const search = arraySearch(algorithm);
   const useLegacy = !g && !c && !unionFind && !search && !graph && !sorting && !custom && new URLSearchParams(window.location.search).get('viz') === 'legacy';
   root.innerHTML = TEMPLATE;
-  if (g) {
-    root.querySelector('.win-sub').textContent = g.title + ' · 执行状态';
-    root.querySelector('.vh-title').textContent = levelOrder ? '节点与队列' : '状态表';
-    root.querySelector('.vh-sub').textContent = g.title;
-    root.querySelector('.viewport-legend').hidden=true;
-    root.querySelector('[data-viz-replay]').hidden=true;
+  /* 自定义代码的标记：CSS 用它把多卡容器的尺寸交给内容（高度 auto），
+     这样"每一步自动取景"量到的才是**全部结构**的真实高度，而不是视口高度。 */
+  root.dataset.custom = custom ? 'true' : 'false';
+  if (structured) {
+    // 第五章树/森林、第六章图、并查集：统一结构视图（图例由视图自己画在结构下方）
+    root.querySelector('.win-sub').textContent = structureTitle + ' · ' + structureViewName;
+    root.querySelector('.vh-title').textContent = structureViewName;
+    root.querySelector('.vh-sub').textContent = structureTitle;
+    root.querySelector('.viewport-legend').hidden = true;
+    root.querySelector('[data-viz-replay]').hidden = false;
+    root.querySelector('[data-viz-body]').setAttribute('aria-label', structureViewName + '，可拖拽平移，按住 Ctrl 滚动缩放，Home 自适应取景');
+    root.querySelector('.viewport-hint').textContent = graph
+      ? '拖拽平移 · Ctrl + 滚轮缩放 · Home 复位 · 橙色＝本步的边'
+      : '拖拽平移 · Ctrl + 滚轮缩放 · Home 复位 · 角标＝访问序号';
   }
-  if (scrollableTreeTable) {
-    root.dataset.tableView = 'true';
-    root.querySelector('[data-viz-body]').setAttribute('aria-label', '执行状态表，可滚动查看');
-    root.querySelector('[data-viz-view-reset]').hidden = true;
-    root.querySelector('.viewport-hint').hidden = true;
-  }
-  if (c) {
+  // 状态表外观只给"还没纳入结构标准"的 c/d 算法（多路平衡归并、置换选择、四种哈希…）
+  if (c && !structured) {
     root.querySelector('.win-sub').textContent=c.title + ' · 执行状态';
     root.querySelector('.vh-title').textContent='状态表';
     root.querySelector('.vh-sub').textContent=c.title;
     root.querySelector('.viewport-legend').hidden=true;
     root.querySelector('[data-viz-replay]').hidden=true;
-  }
-  if (unionFind) {
-    root.querySelector('.win-sub').textContent = '并查集 · 执行状态';
-    root.querySelector('.vh-title').textContent = '父节点表';
-    root.querySelector('.vh-sub').textContent = '按步骤更新';
-    root.querySelector('.viewport-legend').hidden = true;
-    root.querySelector('[data-viz-replay]').hidden = true;
-  }
-  if (graph) {
-    root.querySelector('.win-sub').textContent = graph.name + ' · 图视图';
-    root.querySelector('.vh-title').textContent = '图结构';
-    root.querySelector('.vh-sub').textContent = graph.title;
-    root.querySelector('[data-viz-body]').setAttribute('aria-label', '图视口，拖拽平移，按住 Ctrl 滚动缩放，Home自适应取景');
-    root.querySelector('[data-viz-replay]').hidden = true;
-    root.querySelector('.viewport-legend').hidden = true;
   }
   
   if (search) {
@@ -159,10 +157,7 @@ export function createVizWindow(host, {
   }
   
   if (sorting) {
-    const sortNames = {
-      'bubble-sort': '冒泡排序', 'insertion-sort': '直接插入排序', 'binary-insertion-sort': '折半插入排序', 'shell-sort': '希尔排序', 
-      'selection-sort': '简单选择排序', 'quick-sort': '快速排序', 'heap-sort': '堆排序', 'merge-sort': '归并排序'
-    };
+    const sortNames = SORT_TITLES;   // 唯一来源：workbench/sort-algorithms.js
     const sortName = sortNames[algorithm] || '排序';
     root.querySelector('.win-sub').textContent = `${sortName} · 数组视图`;
     root.querySelector('.vh-sub').textContent = `${sortName} · 升序`;
@@ -209,12 +204,27 @@ export function createVizWindow(host, {
     fitFrame = requestAnimationFrame(() => { fitFrame = null; if (!destroyed) fitView(); });
   };
   let viz = null;
-  let graphPreview = null;
-  let unionFindTable = null;
   let cStateTable = null;
-  let gStateTable = null;
-  let graphExplanation = null;
-  let currentRun = run;
+  let structureView = null;
+  /* 自定义代码里的链表：走 plus 的 link-2d（矩形结点 + 折线箭头 + 指针药丸），
+     和 treeviz 的圆圈树视图分开 —— 用户 2026-11-30："这个本身是链表，可视化有问题（区分树，链表）" */
+  let customList = null;
+  let companion = null;              // 自定义代码：主视图之外的其它数据结构（数组/矩阵/其它链树图）
+  let graphPreview = null;
+  let graphLegend = null;            // 自定义代码的图：颜色说明（画面里有哪个标志就列哪一条）
+  let customGraphSig = '';                // 自定义代码里图状结构的签名，变了才重建图预览
+  /* 自定义代码的图：**游标真的到过**的顶点（累积；"这一步写了这条边"那种合成游标不算，
+     否则建图阶段就把整张图染绿了，颜色再没有信息）。 */
+  const customVisitedNodes = new Set();
+  /** 自定义代码里"第一个真的画出结构层的步"：前几步常常只有数组层，按第 0 步分流会误判 */
+  const firstStructureLayerOf = (target) => {
+    for (const step of target?.steps ?? []) {
+      const layer = layerOf(step);
+      if (layer) return layer;
+    }
+    return null;
+  };
+  let graphExplanation = null;  let currentRun = run;
   let state = { stepIndex: 0, total: 0, playing: false, canPrev: false, canNext: false };
 
   function applyView() {
@@ -226,17 +236,19 @@ export function createVizWindow(host, {
     const h = Math.round(body.clientHeight);
     const tiny = w < 240 || h < 170;
     warn.hidden = !tiny;
-    if (tiny) warn.textContent = graph ? '可视区较小，可以点「全屏」放大查看。' : `可视区只有 ${w}×${h}px，数组会被压得很小：可以点「全屏」放大查看。`;
+    if (tiny) warn.textContent = structured ? '可视区较小，可以点「全屏」放大查看结构。' : `可视区只有 ${w}×${h}px，数组会被压得很小：可以点「全屏」放大查看。`;
   }
 
   function fitView() {
     /* 合并（PR #66 §1）：主分支的可滚动树表不取景；plus 结构族卡片也不取景（各管各的 return） */
-    if (scrollableTreeTable) return;
     /* plus01&02 的**结构族**示例是"文档流卡片"（每层一张卡），本来就按容器宽度排好版，
        不能被视口的自动取景缩放：否则上一轮的 scale 会被继承/反复相乘，
        卡越走越小、最后看不见。这里对结构族 plus 运行只把视图复位成 1:1。
-       数组族 plus 仍然走本项目的数组链路，照旧自动取景。 */
-    if (currentRun && currentRun.plus && currentRun.structure !== 'array') {
+       数组族 plus 仍然走本项目的数组链路，照旧自动取景。
+       **自定义代码是例外**（用户 2026-11-30）：它的多卡结构视图每一步都要重新取景 ——
+       结构会长大（数组变长、树长高、多出一张卡），不取景就会被挤出视口。 */
+    if (!structureView && currentRun && currentRun.plus && currentRun.structure !== 'array'
+      && currentRun.algorithm !== 'custom-engine') {
       view.scale = 1; view.x = 0; view.y = 0;
       applyView();
       warnIfCanvasTiny();
@@ -257,7 +269,7 @@ export function createVizWindow(host, {
   let panning = false;
   let panStart = { x: 0, y: 0 };
   body.addEventListener('pointerdown', (event) => {
-    if (scrollableTreeTable || event.button !== 0 || event.target.closest?.('button, select, input, .bsviz-explain')) return;
+    if (event.button !== 0 || event.target.closest?.('button, select, input, .bsviz-explain')) return;
     body.focus({preventScroll:true});
     panning = true;
     panStart = { x: event.clientX - view.x, y: event.clientY - view.y };
@@ -275,7 +287,7 @@ export function createVizWindow(host, {
   body.addEventListener('pointerup', stopPan);
   body.addEventListener('pointercancel', stopPan);
   body.addEventListener('wheel', (event) => {
-    if (scrollableTreeTable || !event.ctrlKey || event.deltaY === 0) return;
+    if (!event.ctrlKey || event.deltaY === 0) return;
     event.preventDefault();
     const rect = body.getBoundingClientRect();
     const cx = event.clientX - rect.left - rect.width / 2;
@@ -289,7 +301,7 @@ export function createVizWindow(host, {
   }, { passive: false });
 
   const onHomeKey = (event) => {
-    if (scrollableTreeTable || event.key !== 'Home') return;
+    if (event.key !== 'Home') return;
     if (!host.contains(document.activeElement)) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) return;
     event.preventDefault();
@@ -435,31 +447,68 @@ export function createVizWindow(host, {
   function bindRun(nextRun) {
     currentRun = nextRun;
     if (!nextRun) return;
+    /* 换了一次运行：图结构签名与"指针到过的顶点"都要清零，否则上一次的绿色顶点会留在新图上 */
+    customGraphSig = '';
+    customVisitedNodes.clear();
+    /* 场景马上整块清空重建，旧的面板引用一并丢掉（否则下一步还会往已经摘下来的节点里画） */
+    companion = null;
+    graphLegend = null;
+    customList = null;
     /* 自定义代码的标题/图例要等 run 到了才知道是"数组"还是"结构"（窗口是页面初始化时建的，
        那时还没有 run）。按 run.structure 重挂一次，避免"跑 Trie 却写着数组视图"。 */
     if (custom) applyCustomChrome(nextRun);
     if (viz) viz.destroy();
     scene.replaceChildren();
-    if (g) {
-      gStateTable = levelOrder ? createLevelOrderTable() : createGStateTable(algorithm, g);
-      scene.append(gStateTable.element);
+    if (structured) {
+      /* 001 统一标准：树/森林、图、并查集共用一个结构视图内核，
+         差异只在"帧适配器"。整幅结构画在 .viewport-scene 里，跟着视口一起取景。
+         本步解释不用绝对定位浮层（会压住结构），而是排进结构视图自己的流里。 */
       graphExplanation = createExplanationPanel();
-      explainHost.replaceChildren(graphExplanation.explain);
+      structureView = createStructureView({ title: structureTitle, adapter: structureAdapter });
+      structureView.setRun(nextRun);
+      structureView.element.prepend(graphExplanation.explain);
+      scene.append(structureView.element);
     } else if (c) {
       cStateTable=dAlgorithm(algorithm) ? createDStateTable(c) : createCStateTable(c);
       scene.append(cStateTable.element);
       graphExplanation=createExplanationPanel();
       explainHost.replaceChildren(graphExplanation.explain);
-    } else if (unionFind) {
-      unionFindTable = createUnionFindTable(nextRun.input);
-      scene.append(unionFindTable.element);
-      graphExplanation = createExplanationPanel();
-      explainHost.replaceChildren(graphExplanation.explain);
     } else if (graph) {
+      // 第六章图算法本批不动：仍用原图预览 + 逐步高亮
       graphPreview = buildGraphPreview(nextRun.graph, graph.name);
       scene.append(graphPreview.element);
       graphExplanation = createExplanationPanel();
       explainHost.replaceChildren(graphExplanation.explain);
+    } else if (custom && nextRun.structure === 'structure' && firstStructureLayerOf(nextRun)) {
+      /* 基本元素统一指向（与主菜单同源）：
+         线性（链表）/ 树形 → treeviz；图状 → 项目图预览。都不再走 vendor/plus 的 svg-stage。
+         注意：不能只看第 0 步 —— 数组里放树的写法（`@ds tree:`）前面几步还没有树层，
+         只看第 0 步会把整段误分流到 plus 卡片上。 */
+      const customFirstLayer = firstStructureLayerOf(nextRun);
+      graphExplanation = createExplanationPanel();
+      explainHost.replaceChildren(graphExplanation.explain);
+      const kind = structureKindOf(customFirstLayer);
+      if (kind === 'list') {
+        /* 链表：用 plus 的矩形链画法（和主界面/示例库同一个渲染器），不再套 treeviz 的圆圈 */
+        customList = createCustomListView(scene);
+      } else if (kind === 'graph') {
+        const model = graphFromLayer(customFirstLayer);
+        customGraphSig = model.nodes.join(',') + '|' + model.edges.map(edge => edge.join('-')).join(',');
+        graphPreview = buildGraphPreview(model, '自定义代码 · 图状结构');
+        /* 颜色说明紧跟图下面（进 .viewport-scene，导出动画里也有）：
+           橙/绿/白/橙粗箭头各是什么意思，逐条写明，免得"整张图一路绿"却没人知道绿代表什么。 */
+        graphLegend = createGraphLegend();
+        scene.append(graphPreview.element, graphLegend.element);
+      } else {
+        structureView = createStructureView({ title: '自定义代码 · ' + structureKindLabel(kind), adapter: createLayerAdapter() });
+        structureView.setRun(nextRun);
+        scene.append(structureView.element);
+      }
+      /* 主视图一次只画一个结构，其余的数据结构（数组 / 矩阵 / 其它链树图）挂在下面一起显示。
+         只按层的类型分派，不认识任何算法 —— 任何自定义代码都适用。 */
+      companion = createCompanionPanel();
+      scene.append(companion.element);
+      companion.showStep(nextRun.steps[0], customFirstLayer?.id ?? null);
     } else if (nextRun.plus) {
       // plus01&02 demo library: arrays keep this project's array visualization (only frameBuilder swapped);
       // other families use the new prototype (vendor/plus + plus-viz.css). Existing styles/animations untouched.
@@ -475,31 +524,146 @@ export function createVizWindow(host, {
 
   function setStep(step, nextState = {}) {
     state = { ...state, ...nextState };
-    if (gStateTable && step) {
-      gStateTable.showStep(step);
-      graphExplanation.caption.textContent = step.description;
-      graphExplanation.status.textContent = levelOrder
-        ? '访问顺序：' + (step.variables.order.join(' → ') || '空') + '。队列先进先出，孩子先左后右入队。'
-        : (step.done ? '运行结束' : '');
+    /* 播放推进时也要把时间轴上的滑块/刻度跟着推到当前步（用户 2026-11-29：
+       "滑块没有随着进行的步数移动"）。以前只有 syncControls 里调 renderPlayhead，
+       单步/播放的这条路没有走到它，于是滑块一直停在原处。 */
+    renderPlayhead();
+    /* 「本步解释」里先把这一步执行的那行代码显示出来（用户 2026-11-29）。
+       所有分支都走这里：图、并查集、结构视图、状态表，只要 run 里有源码行就写。 */
+    if (step && graphExplanation?.setCode) graphExplanation.setCode(codeLineOf(currentRun, step));
+    /* 伴生视图：不管主视图是树、图还是链，这一步观测到的数组/矩阵/其它结构都在下面同步刷新。
+       主视图那一层（layerOf 选中的）要排除，否则同一个结构会画两遍。 */
+    if (companion && step) {
+      const primaryLayer = currentRun?.algorithm === 'custom-engine' ? layerOf(step) : null;
+      /* 链表视图已经把**所有** style 3 的链都画成卡片了，伴生面板就不要再重复列一遍；
+         其余层（数组 / 矩阵 / 树 / 图）照常挂在下面。 */
+      companion.showStep(
+        customList ? { ...step, layers: (step.layers || []).filter((layer) => !layer || layer.style !== 3) } : step,
+        customList ? null : (primaryLayer?.id ?? null),
+      );
+    }
+    if (customList && step) {
+      const drawn = customList.showStep(step);
+      if (graphExplanation) {
+        const lists = (step.layers || []).filter((layer) => layer && layer.style === 3);
+        graphExplanation.caption.textContent = step.description ?? ('第 ' + (step.stepIndex + 1) + ' 步');
+        graphExplanation.status.textContent = lists.length
+          ? lists.map((layer) => (layer.data?.name || layer.title || '链') + '：' + ((layer.data?.nodes || []).length) + ' 个结点').join(' ｜ ')
+          : '这一步没有可画的链表（指针为空）。';
+        void drawn;
+      }
+    }
+    if (structureView && step) {
+      const beforeWidth = scene.offsetWidth;
+      const beforeHeight = scene.offsetHeight;
+      structureView.showStep(step);
+      if (graph) {
+        const { action, detail } = describeGraphStep(currentRun, step);
+        graphExplanation.caption.textContent = action;
+        graphExplanation.status.textContent = detail;
+      } else if (unionFind) {
+        graphExplanation.caption.textContent = step.description;
+        graphExplanation.status.textContent = '集合数量：' + step.variables.setCount
+          + (step.variables.findPath ? ' ｜ 查找路径：' + step.variables.findPath.join(' → ') : '');
+      } else {
+        graphExplanation.caption.textContent = step.description ?? '第 ' + (step.stepIndex + 1) + ' 步';
+        graphExplanation.status.textContent = step.done ? '运行结束' : '';
+      }
+      /* 结构会随步骤长大/变小（哈夫曼每合并一次多一层、B/B+ 树会分裂、BST 会插入）。
+         画布尺寸一变就重新取景，保证"每一步都能框住全部要素"；尺寸没变时不动，
+         以免把用户手动拖拽/缩放后的视角每步都重置掉。 */
+      if (scene.offsetWidth !== beforeWidth || scene.offsetHeight !== beforeHeight) queueFit();
+    }
+    if (graphPreview && step) {
+      if (currentRun?.algorithm === 'custom-engine') {
+        /* 自定义代码的图：**和主菜单/示例库同一套画法**（同一个 bfs-preview 组件 + 同样的逐步高亮）。
+           两件事要自己做：
+             ① 图是"逐步长出来"的：节点/边集合一变就按新结构重建（预览只做高亮，不增删元素）；
+             ② 主菜单的高亮数据来自算法自己输出的 variables，自定义代码没有，就从运行期事实翻：
+                当前顶点 = 这一行的指针指向谁，当前边 = 指针这一步从哪挪到哪，
+                走过的顶点 = 以往各步的当前顶点累积。 */
+        const layer = layerOf(step);
+        const model = layer ? graphFromLayer(layer) : null;
+        if (model) {
+          const signature = model.nodes.join(',') + '|' + model.edges.map(edge => edge.join('-')).join(',');
+          if (signature !== customGraphSig) {
+            customGraphSig = signature;
+            /* 只换图自己那一个节点（用户 2026-11-30：导出动画里非图结构跑到一半就没了、回拖也找不到）。
+               以前这里写 `scene.replaceChildren(新图)`，会把同一场景里的伴生视图一起摘掉；节点被摘掉后
+               后面每步再怎么往里画都上不了屏幕，只能重跑一次才恢复。 */
+            const nextPreview = buildGraphPreview(model, '自定义代码 · 图状结构');
+            swapSceneChild(scene, graphPreview?.element ?? null, nextPreview.element);
+            graphPreview = nextPreview;
+            queueFit();
+          }
+          const highlight = graphStepVariables(layer, [...customVisitedNodes]);
+          const variables = highlight.variables;
+          const current = variables.currentNode;
+          const changedVertex = variables.focusVertex;
+          const walk = variables.walk;
+          graphPreview.showStep({ variables });
+          /* "到过"只认**游标真的走过去**：源码里的真指针停在哪，或指针沿一条边挪动。
+             建图阶段写边合成的那个 cursor（`fromEdge`）不算 —— 一张 4 顶点的图刚建完就全绿，
+             颜色就废了（用户 2026-11-30）。本步的顶点靠橙底表达，绿只表示"以前到过"。 */
+          if (walk !== undefined) customVisitedNodes.add(walk);
+          const pointers = (layer.roles?.pointers ?? []).map(pointer => pointer.label ?? pointer.id);
+          /* 说明文字也照主菜单的写法：主菜单的第一行是**这一步在图上干了什么**
+             （"从队首取出 B…"），这里换成运行期事实版，按"最本步"到"最闲"排：
+               写了边 → 改了某个顶点的值 → 指针沿边走 → 停在顶点 → 什么都没动。 */
+          const labelOfNode = id => (layer.data?.nodes ?? []).find(node => String(node.id) === String(id))?.label ?? id;
+          const move = (layer.roles?.moved ?? [])[0];
+          const active = layer.roles?.activeEdge ?? null;
+          graphExplanation.caption.textContent = active
+            ? '这一步写了边 ' + labelOfNode(active.from) + ' → ' + labelOfNode(active.to)
+            : changedVertex !== undefined
+              ? '这一步改了顶点 ' + changedVertex + ' 的 ' + (variables.focusName || '状态')
+                + (variables.focusValue ? ' → ' + variables.focusValue : '（新值还没采到）')
+              : move
+                ? '指针 ' + (move.name || 'cur') + ' 沿 ' + labelOfNode(move.from) + ' → ' + labelOfNode(move.to) + ' 前进'
+                : current !== undefined
+                  ? '停在顶点 ' + current + '，还没有离开'
+                  : (step.description ?? '第 ' + (step.stepIndex + 1) + ' 步');
+          const vertexValues = layer.data?.vertexValues;
+          graphExplanation.status.textContent = [
+            pointers.length ? '指针：' + pointers.join('、') : '',
+            vertexValues ? '顶点下方数字＝' + vertexValues.name + '：[' + (vertexValues.labels || []).join(' ') + ']' : '',
+            customVisitedNodes.size ? '游标到过：' + [...customVisitedNodes].join(' → ') : '',
+          ].filter(Boolean).join(' ｜ ');
+          /* 图例按这一步画面里真有的标志重列（橙/绿/白/橙粗箭头/顶点下方小字） */
+          if (graphLegend) {
+            graphLegend.showStep({
+              vertexCount: (layer.data?.nodes ?? []).length,
+              visited: [...customVisitedNodes],
+              current,
+              changed: changedVertex,
+              edge: variables.currentEdge,
+              badgeName: vertexValues?.name ?? '',
+            });
+          }
+        } else {
+          graphExplanation.caption.textContent = step.description ?? '第 ' + (step.stepIndex + 1) + ' 步';
+          graphExplanation.status.textContent = '';
+          /* 这一步没有图可画 → 颜色说明也一起收起来，不留上一次的说明 */
+          if (graphLegend) graphLegend.showStep({});
+        }
+      } else {
+        graphPreview.showStep(step);
+        const { action, detail } = describeGraphStep(currentRun, step);
+        graphExplanation.caption.textContent = action;
+        graphExplanation.status.textContent = detail;
+      }
     }
     if (cStateTable && step) {
       cStateTable.showStep(step);
       graphExplanation.caption.textContent=step.description;
       graphExplanation.status.textContent='第 ' + (step.stepIndex+1) + ' 步 · ' + (step.done ? '运行结束' : '状态表显示本步快照');
     }
-    if (unionFindTable && step) {
-      unionFindTable.showStep(step, currentRun.steps[step.stepIndex - 1]);
-      graphExplanation.caption.textContent = step.description;
-      graphExplanation.status.textContent = '集合数量：' + step.variables.setCount +
-        (step.variables.findPath ? ' ｜ 查找路径：' + step.variables.findPath.join(' → ') : '');
-    }
-    if (graphPreview && step) {
-      graphPreview.showStep(step);
-      const { action, detail } = describeGraphStep(currentRun, step);
-      graphExplanation.caption.textContent = action;
-      graphExplanation.status.textContent = detail;
-    }
     if (viz && step && (useLegacy || viz.getStep() !== step)) viz.showStep(step);
+    /* 自定义代码：**每一步之后都重新取景**（用户 2026-11-30：要让视口缩放到能完整盖住所有数据结构）。
+       结构会随步骤长大/变小（数组变长、树长高、多出一张卡），只按"尺寸变了"取景会漏掉
+       "卡片数量变了但总尺寸没变"的情况；每步取景一次最稳，代价只是一帧后读一次布局。
+       queueFit 是 rAF 延后的，DOM 已经更新完才量，所以量到的是这一步的真实内容。 */
+    if (currentRun?.algorithm === 'custom-engine') queueFit();
     const active = Boolean(currentRun && state.total > 0);
     const play = $('#playBtn');
     const label = state.playing ? '暂停' : '播放';
@@ -528,7 +692,7 @@ export function createVizWindow(host, {
   if (run) bindRun(run);
   else {
     const empty = document.createElement('p'); empty.className = 'viz-empty';
-    empty.textContent = levelOrder ? '填写节点与左右孩子，运行后查看队列及分层结果。' : g ? '填写输入或载入示例，运行后查看每一步的状态。' : c ? '填写输入并运行。动画视图待接入，当前使用状态表。' : unionFind ? '填写元素和操作，运行后查看父节点表。' : graph ? '填写顶点和边，再运行 ' + graph.name + '。' : '填入示例并开始分析，查看真实执行过程。'; scene.append(empty);
+    empty.textContent = structured ? '填写输入并运行，这里显示结构执行过程。' : c ? '填写输入并运行。动画视图待接入，当前使用状态表。' : '填入示例并开始分析，查看真实执行过程。'; scene.append(empty);
     applyView();
   }
   setStep(run?.steps[0] ?? null, {stepIndex:run ? 0 : -1,total:run?.steps.length ?? 0,canPrev:false,canNext:Boolean(run && run.steps.length > 1),playing:false});
@@ -555,7 +719,7 @@ export function createVizWindow(host, {
     setRun: bindRun,
     setStep,
     fitView,
-    replay: () => viz?.playEnterAnimation(),
+    replay: () => (customList ? customList.playEnterAnimation() : structureView ? structureView.playEnterAnimation() : viz?.playEnterAnimation()),
     destroy: () => {
       destroyed = true; observer.disconnect(); rulerObserver.disconnect();
       if (fitFrame !== null) cancelAnimationFrame(fitFrame);
@@ -564,6 +728,8 @@ export function createVizWindow(host, {
       if (root.dataset.full === 'true' || document.body.classList.contains('is-viz-full')) setFull(false);
       if (fitTimer) { clearTimeout(fitTimer); fitTimer = null; }
       viz?.destroy();
+      structureView?.destroy();
+      customList?.destroy();
       root.remove();
     }
   };

@@ -26,9 +26,12 @@ export function layout(layer, rect, env = {}) {
   const cells = data.cells || [];
   const cap = data.capacity ?? cells.length;
   const cellH = Math.min(props.cellH || 30, Math.max(22, (rect.h - 90) / Math.max(1, cap)));
-  const cellW = Math.min(props.cellW || 150, rect.w * 0.52);
+  /* 窄格子：宽度取原来的三分之一（默认 150 → 50），把右侧空间让给"栈顶 / 栈底"文字提示 */
+  const cellW = Math.min((props.cellW || 150) / 3, rect.w * 0.2);
   const x = rect.x + rect.w / 2 - cellW / 2;
   const yTop = rect.y + 52;
+  /* 栈顶 / 栈底只用文字提示，统一放右侧（旧版栈底写在左侧、右对齐，位于画布外会被裁成"ottom"） */
+  const hintX = x + cellW + 12;
 
   if (data.name) prims.push(P.text('name', rect.x + 16, rect.y + 16, data.name, { align: 'left', fill: LINK.LinkRefHead, size: 12 }));
   prims.push(P.text('cap', rect.x + rect.w - 14, rect.y + 16, `容量 ${cap} · 元素 ${cells.length}`, { align: 'right', size: 11, fill: UI.textMuted }));
@@ -46,31 +49,46 @@ export function layout(layer, rect, env = {}) {
     const state = c.state || (st === 'idle' ? 'normal' : st === 'focus' ? 'focus' : 'normal');
     const box = memCell({ label: c.label || String(i), name: typeof c.value === 'string' ? c.value : '', value: c.value ?? '', addr: c.addr, state: state === 'focus' ? 'focus' : state === 'done' ? 'done' : state === 'empty' ? 'empty' : 'node' });
     prims.push(P.rect(`cell-${i}`, x, y, cellW, cellH, { r: 4, fill: st === 'idle' ? box.fill : s.fill, stroke: st === 'idle' ? MEMORY.MemFrame : s.stroke, sw: borderWidth(st), opacity: s.opacity, z: 1 }));
-    prims.push(P.text(`cell-l-${i}`, x + 12, y + cellH / 2, box.label, { align: 'left', size: 10, fill: UI.textMuted, opacity: s.opacity }));
-    prims.push(P.text(`cell-v-${i}`, x + cellW / 2 + 14, y + cellH / 2, box.value || '·', { size: 13, fill: st === 'idle' ? MEMORY.MemNode === '#fff5cc' ? UI.text : UI.text : s.text, opacity: s.opacity }));
-    if (c.badge) prims.push(P.text(`cell-b-${i}`, x + cellW - 10, y + cellH / 2, c.badge, { align: 'right', size: 10, fill: UI.textMuted }));
+    prims.push(P.text(`cell-l-${i}`, x + 7, y + cellH / 2, box.label, { align: 'left', size: 9, fill: UI.textMuted, opacity: s.opacity }));
+    prims.push(P.text(`cell-v-${i}`, x + cellW / 2 + 9, y + cellH / 2, box.value || '·', { size: 13, fill: st === 'idle' ? MEMORY.MemNode === '#fff5cc' ? UI.text : UI.text : s.text, opacity: s.opacity }));
+    if (c.badge) prims.push(P.text(`cell-b-${i}`, x + cellW - 6, y + cellH / 2, c.badge, { align: 'right', size: 10, fill: UI.textMuted }));
     nodes.set(`cell:${i}`, { x: x + cellW / 2, y: y + cellH / 2 });
   });
 
-  // top 指针
-  const topIdx = data.top != null ? data.top : cells.length - 1;
-  if (topIdx >= 0 && topIdx < cells.length) {
-    const y = yTop + (cells.length - 1 - topIdx) * (cellH + 2) + cellH / 2;
-    const tone = toneFor(1);
-    prims.push(P.chip('top', x + cellW + 34, y, data.topLabel || 'top', tone));
-    prims.push(P.line('top-line', x + cellW + 8, y, x + cellW + 2, y, { stroke: tone.stroke, sw: 1.2, arrow: 'end' }));
-    nodes.set('ptr:top', { x: x + cellW + 34, y });
+  /* 栈顶 / 栈底：只用文字提示（不画胶囊、不画箭头），并且都放在右侧。
+     旧版栈底写在格子左边、右对齐，位置落在画布外，被裁成"ottom（栈底）"。 */
+  const topLabel = data.topLabel || 'top';
+  const bottomLabel = data.bottomLabel || 'bottom';
+  const bottomRowY = yTop + Math.max(0, cells.length - 1) * (cellH + 2) + cellH / 2;
+  if (cells.length === 0) {
+    prims.push(P.text('top', hintX, yTop + cellH / 2, topLabel, { align: 'left', size: 11, fill: toneFor(1).stroke }));
+    prims.push(P.text('bottom', hintX, yTop + cellH * 1.5 + 12, bottomLabel, { align: 'left', size: 11, fill: UI.textMuted }));
+  } else {
+    const topIdx = data.top != null ? data.top : cells.length - 1;
+    let topY = null;
+    if (topIdx >= 0 && topIdx < cells.length) {
+      topY = yTop + (cells.length - 1 - topIdx) * (cellH + 2) + cellH / 2;
+      prims.push(P.text('top', hintX, topY, topLabel, { align: 'left', size: 11, fill: toneFor(1).stroke }));
+      nodes.set('ptr:top', { x: hintX, y: topY });
+    }
+    /* 只有一个元素时栈顶栈底是同一格：错开一行，别叠成一团 */
+    const crowded = topY !== null && Math.abs(topY - bottomRowY) < 1;
+    prims.push(P.text('bottom', hintX, crowded ? bottomRowY + cellH : bottomRowY, bottomLabel, { align: 'left', size: 10, fill: UI.textMuted }));
   }
-  prims.push(P.text('bottom', x - 10, yTop + cells.length * (cellH + 2), data.bottomLabel || 'bottom', { align: 'right', size: 10, fill: UI.textMuted }));
 
+  /* 指针常驻显示后，同一格上可能同时挂着好几个（t / i / p …）：按"这一格上第几个"上下错开 */
+  const sameRowCount = new Map();
   roles.pointers.forEach((p, i) => {
     if (p.index == null) return;
     const idx = p.index;
     if (idx < 0 || idx >= cells.length) return;
-    const y = yTop + (cells.length - 1 - idx) * (cellH + 2) + cellH / 2;
+    const rowCenter = yTop + (cells.length - 1 - idx) * (cellH + 2) + cellH / 2;
+    const row = sameRowCount.get(idx) || 0;
+    sameRowCount.set(idx, row + 1);
+    const y = rowCenter + (row === 0 ? 0 : (row % 2 === 0 ? -1 : 1) * Math.ceil(row / 2) * 16);
     const tone = toneFor(i);
     prims.push(P.chip(`ptr-${p.id}`, x - 34, y, p.label, tone));
-    prims.push(P.line(`ptr-line-${p.id}`, x - 16, y, x - 2, y, { stroke: tone.stroke, sw: 1.2, arrow: 'end' }));
+    prims.push(P.line(`ptr-line-${p.id}`, x - 16, y, x - 2, rowCenter, { stroke: tone.stroke, sw: 1.2, arrow: 'end' }));
     nodes.set(`ptr:${p.id}`, { x: x - 34, y });
   });
 

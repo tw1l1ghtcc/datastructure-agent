@@ -5,10 +5,11 @@ import { graphAlgorithm, graphAlgorithmIds } from './graph-algorithms.js';
 import { plusMenuChapters } from '../visualization/ext/plus-bridge.js';
 
 const chapters = [
-  ['第五章 · 树与二叉树', gAlgorithmIds.filter(id => id !== 'binary-search-tree').map(id => [id, gAlgorithm(id).title])],
-  ['第六章 · 图', graphAlgorithmIds.map(id => [id, graphAlgorithm(id).title])],
+  ['第五章 · 树与二叉树', gAlgorithmIds.filter(id => id !== 'binary-search-tree' && !gAlgorithm(id).onlyExample).map(id => [id, gAlgorithm(id).title])],
+  // onlyExample：只挂在示例库章节的算法（002 新案例），不进第六章
+  ['第六章 · 图', graphAlgorithmIds.filter(id => !graphAlgorithm(id).onlyExample).map(id => [id, graphAlgorithm(id).title])],
   ['并查集', [['union-find', '并查集']]],
-  ['第七章 · 查找', [['binary-search', '二分查找'], ['linear-search', '顺序查找'], ['block-search', '分块查找'], ['binary-search-tree', gAlgorithm('binary-search-tree').title], ...cAlgorithmIds.filter(id => cAlgorithm(id).tree).map(id => [id, cAlgorithm(id).title]), ...dAlgorithmIds.map(id => [id, dAlgorithm(id).title])]],
+  ['第七章 · 查找', [['binary-search', '二分查找'], ['linear-search', '顺序查找'], ['block-search', '分块查找'], ['binary-search-tree', gAlgorithm('binary-search-tree').title], ...cAlgorithmIds.filter(id => cAlgorithm(id).tree && !cAlgorithm(id).onlyExample).map(id => [id, cAlgorithm(id).title]), ...dAlgorithmIds.map(id => [id, dAlgorithm(id).title])]],
   ['第八章 · 排序', [
     ['bubble-sort', '冒泡排序'],
     ['insertion-sort', '直接插入排序'],
@@ -18,13 +19,21 @@ const chapters = [
     ['quick-sort', '快速排序'],
     ['heap-sort', '堆排序'],
     ['merge-sort', '归并排序'],
-    ...cAlgorithmIds.filter(id => !cAlgorithm(id).tree).map(id => [id, cAlgorithm(id).title]),
+    ...cAlgorithmIds.filter(id => !cAlgorithm(id).tree && !cAlgorithm(id).onlyExample).map(id => [id, cAlgorithm(id).title]),
   ]],
   ['自定义', [['custom-array', '自定义代码']]]
 ];
 
 // plus01&02 demo library: 54 examples grouped by package (data only; menu markup/CSS untouched)
 chapters.push(...plusMenuChapters());
+
+/**
+ * 算法菜单的章节清单（`[[章节名, [[id, 标题], …]], …]`）——**唯一来源**。
+ * 课程目录 hero 的算法轮播也读这里，保证"轮播里出现的"就是"菜单里能点的"。
+ */
+export function workbenchChapters() {
+  return chapters.map(([name, rows]) => [name, rows.map(([id, title]) => [id, title])]);
+}
 
 export function createAlgorithmMenu(root, onSelect) {
   const trigger = root.querySelector('#algorithm-trigger');

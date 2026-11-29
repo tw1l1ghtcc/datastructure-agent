@@ -127,6 +127,64 @@
   filter: grayscale(0.6);
 }
 
+/* ---------------- 图视图的颜色说明（自定义代码） ----------------
+ * 颜色直接写死成和 bfs-preview 里 fill/stroke 一模一样的值，图例和画面不可能对不上：
+ * 橙 = 本步的顶点，绿 = 游标到过（累计），白 = 还没到过，橙粗箭头 = 本步的边。
+ */
+.bsviz-graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 8px 0 0;
+  max-width: 560px;
+  font: 11px/16px var(--viz-font, system-ui, sans-serif);
+}
+
+.bsviz-graph-legend-item {
+  padding: 3px 9px;
+  border: 1px solid #c3cbd8;
+  border-radius: 999px;
+  background: #fff;
+  color: #47536a;
+}
+
+.bsviz-graph-legend-item.is-current {
+  background: #ffdf9c;
+  border-color: #d09a3a;
+  color: #7a4d09;
+}
+
+.bsviz-graph-legend-item.is-changed {
+  background: #ffdf9c;
+  border-color: #a55b08;
+  color: #7a3f04;
+}
+
+.bsviz-graph-legend-item.is-visited {
+  background: #ccebd7;
+  border-color: #6aa98a;
+  color: #1d6349;
+}
+
+.bsviz-graph-legend-item.is-plain {
+  background: #fff;
+  border-color: #b9c3d6;
+  color: #4a5568;
+}
+
+.bsviz-graph-legend-item.is-edge {
+  border-color: #a55b08;
+  color: #7a3f04;
+  border-style: dashed;
+}
+
+.bsviz-graph-legend-item.is-badge {
+  border-color: #c3cbd8;
+  color: #5a6678;
+  background: #f7f9fc;
+}
+
 /* ---------------- 数组格子 ---------------- */
 /* "科普视频"取向：格子放大、整体居中，让数组成为画面主体 */
 .bsviz-track {
@@ -284,7 +342,20 @@
 }
 
 .bsviz-explain[data-collapsed="true"] .bsviz-caption,
-.bsviz-explain[data-collapsed="true"] .bsviz-status { display: none; }
+.bsviz-explain[data-collapsed="true"] .bsviz-status,
+.bsviz-explain[data-collapsed="true"] .bsviz-code { display: none; }
+
+/* 本步执行的那行代码：写在解释文字上面，等宽字体，长行折行不截断 */.bsviz-code {
+  margin: 0;
+  padding: 7px 10px;
+  background: var(--viz-explain-head-bg);
+  border-bottom: 1px solid var(--viz-explain-border);
+  color: var(--viz-caption-text);
+  font: 12px/18px "Consolas", "Courier New", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bsviz-code[hidden] { display: none; }
 
 /* 面板内两条解释紧贴排列，去掉各自的外边距与圆角 */
 .bsviz-explain .bsviz-caption { margin: 0; border-radius: 0; }
@@ -465,6 +536,13 @@
 .prototype-array-cell.is-found rect { fill: var(--viz-found-bg); stroke: var(--viz-found-edge); stroke-width: 3; }
 .prototype-array-cell.is-sorted rect { fill: var(--viz-found-bg); stroke: var(--viz-found-edge); }
 .prototype-array-cell.is-comparing rect { fill: var(--viz-ptr-r-bg); stroke: var(--viz-ptr-r-fg); stroke-width: 2; }
+/* 比较序号（同一行有多组比较时）：小圆点 + 组号 */
+.prototype-compare-badge circle { fill: #fff; stroke: var(--viz-ptr-r-fg); stroke-width: 1.4; }
+.prototype-compare-badge text { fill: var(--viz-ptr-r-fg); font-size: 9px; font-weight: 700; }
+/* 交换中：虚线框 + 一对反向箭头（位移动效由 JS 的 animate 负责） */
+.prototype-array-cell.is-swapping rect { stroke: var(--viz-ptr-m-fg); stroke-dasharray: 4 3; }
+.prototype-swap-badge path { stroke: var(--viz-ptr-m-fg); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.prototype-swap-badge text { fill: var(--viz-ptr-m-fg); font-size: 12px; font-weight: 700; }
 .prototype-marker { --marker-text: var(--viz-ptr-l-fg); --marker-bg: var(--viz-ptr-l-bg); }
 .prototype-marker.is-right { --marker-text: var(--viz-ptr-r-fg); --marker-bg: var(--viz-ptr-r-bg); }
 .prototype-marker.is-mid { --marker-text: var(--viz-ptr-m-fg); --marker-bg: var(--viz-ptr-m-bg); }
@@ -481,3 +559,297 @@
     transition-duration: 1ms !important;
   }
 }
+/* ---------------- 001 · 树视图（tree-view.js） ----------------
+ * 画法基准：04/06 的 engine/renderers/tree.js（圆节点 + 父子连线 + 叶子顺序占位布局）。
+ * 颜色收敛成 --tree-* 变量，宿主可覆写；状态一律"颜色 + 角标"双通道，去色也能读。
+ */
+.treeviz {
+  --tree-edge: #c3cbdd;
+  --tree-edge-done: #a8d8c2;
+  --tree-edge-active: #6650cf;
+  --tree-edge-return: #2f8f66;
+  --tree-disc: #ffffff;
+  --tree-disc-stroke: #b9c3d6;
+  --tree-text: #243049;
+  --tree-stack-bg: #f1ecff;
+  --tree-stack-stroke: #8f79d8;
+  --tree-stack-text: #4b3a94;
+  --tree-current-bg: #6650cf;
+  --tree-current-stroke: #43309c;
+  --tree-current-text: #ffffff;
+  --tree-visited-bg: #e8f6ee;
+  --tree-visited-stroke: #2f8f66;
+  --tree-visited-text: #1d6349;
+  --tree-incoming: #d98432;
+  --tree-muted: #8d97ab;
+
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: max-content;
+  font-family: var(--viz-font, system-ui, sans-serif);
+}
+
+/* 图例：与数组视图一样只是辅助，状态同时在节点上用角标表达 */
+.treeviz-legend { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 2px; }
+.treeviz-legend-item {
+  padding: 3px 9px;
+  border: 1px solid var(--tree-disc-stroke);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--tree-text);
+  font: 11px/16px var(--viz-font, system-ui, sans-serif);
+}
+.treeviz-legend-item.is-onstack { background: var(--tree-stack-bg); border-color: var(--tree-stack-stroke); color: var(--tree-stack-text); }
+.treeviz-legend-item.is-current { background: var(--tree-current-bg); border-color: var(--tree-current-stroke); color: var(--tree-current-text); }
+.treeviz-legend-item.is-visited { background: var(--tree-visited-bg); border-color: var(--tree-visited-stroke); color: var(--tree-visited-text); }
+.treeviz-legend-item.is-incoming { border-color: var(--tree-incoming); border-style: dashed; color: #8a5214; }
+/* 候选/路径两项只在帧里真的用到时才出现（见 tree-view.js 的 renderLegend） */
+.treeviz-legend-item.is-candidate { border-color: #2f6fd0; border-style: dashed; color: #1f4f94; }
+.treeviz-legend-item.is-onpath { border-color: #2f6fd0; color: #1f4f94; }
+/* 红黑树的红/黑节点标记只有出现时才进图例 */
+.treeviz-legend-item.is-red { background: #fdeaea; border-color: #c0392b; color: #8f2020; }
+.treeviz-legend-item.is-black { background: #fff; border-color: #2b3648; color: #172033; }
+/* 自定义代码族的四条（指针移动 / 改值 / 新申请 / 释放+递归深度）：同样"出现了才进图例" */
+.treeviz-legend-item.is-move { border-color: #7a3fd0; border-style: dashed; color: #4b2b73; }
+.treeviz-legend-item.is-changed { border-color: var(--tree-incoming); color: #8a5214; }
+.treeviz-legend-item.is-alloc { border-color: #2f8f5b; border-style: dashed; color: #1f6b45; }
+.treeviz-legend-item.is-freed { border-color: #8796ab; border-style: dashed; color: #4a5568; }
+.treeviz-legend-item.is-call { border-color: #2f6fd0; color: #1f4f94; }
+
+.treeviz-stage { display: grid; justify-items: center; }
+.treeviz-svg { display: block; overflow: visible; }
+
+/* ---------- 边 ---------- */
+.treeviz-edge {
+  stroke: var(--tree-edge);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: none;
+}
+.treeviz-edge.is-done { stroke: var(--tree-edge-done); }
+/* 本步"进入"的边：加粗 + 虚线流动 */
+.treeviz-edge.is-active {
+  stroke: var(--tree-edge-active);
+  stroke-width: 2.6;
+  stroke-dasharray: 7 5;
+  animation: treeviz-edge-flow 700ms linear infinite;
+}
+/* 本步"回退"的边：反向流动，和"进入"区分开 */
+.treeviz-edge.is-return {
+  stroke: var(--tree-edge-return);
+  stroke-width: 2.2;
+  stroke-dasharray: 4 4;
+  animation: treeviz-edge-flow 900ms linear infinite reverse;
+}
+
+/* ---------- 节点 ---------- */
+.treeviz-node-body { transform-box: fill-box; transform-origin: center; }
+.treeviz-disc {
+  fill: var(--tree-disc);
+  stroke: var(--tree-disc-stroke);
+  stroke-width: 1.6;
+  transition: fill 220ms ease, stroke 220ms ease;
+}
+.treeviz-id { font: 700 13px/1 var(--viz-font, system-ui, sans-serif); fill: var(--tree-text); }
+
+.treeviz-node.is-onstack .treeviz-disc { fill: var(--tree-stack-bg); stroke: var(--tree-stack-stroke); }
+.treeviz-node.is-onstack .treeviz-id { fill: var(--tree-stack-text); }
+.treeviz-node.is-visited .treeviz-disc { fill: var(--tree-visited-bg); stroke: var(--tree-visited-stroke); }
+.treeviz-node.is-visited .treeviz-id { fill: var(--tree-visited-text); }
+.treeviz-node.is-current .treeviz-disc { fill: var(--tree-current-bg); stroke: var(--tree-current-stroke); stroke-width: 2.4; }
+.treeviz-node.is-current .treeviz-id { fill: var(--tree-current-text); }
+/* 本步要进入的节点：橙色虚线描边（还没进到它，所以不改底色） */
+.treeviz-node.is-incoming .treeviz-disc {
+  stroke: var(--tree-incoming);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 3;
+  animation: treeviz-incoming 900ms linear infinite;
+}
+
+/* 当前节点的呼吸光环：只动透明度和线宽，transform 留给位置补间 */
+.treeviz-halo { fill: none; stroke: var(--tree-current-bg); stroke-width: 2.4; opacity: .55; animation: treeviz-halo 1.5s ease-out infinite; }
+
+/* 访问序号角标 */
+.treeviz-badge-disc { fill: var(--tree-visited-stroke); stroke: #fff; stroke-width: 1.5; }
+.treeviz-badge { font: 700 10px/1 var(--viz-font, system-ui, sans-serif); fill: #fff; }
+/* 只有这一步新访问的节点才补弹出动效：整帧重画会重放 CSS 动画，不 gate 就每步都弹一次。 */
+.treeviz-badge.is-new { animation: treeviz-badge-pop 340ms cubic-bezier(.22,.68,.32,1) both; }
+
+.treeviz-empty-text { fill: var(--tree-muted); font: 12px var(--viz-font, system-ui, sans-serif); }
+
+/* ---------- 树视图 keyframes ---------- */
+/* 入场：按节点序号错峰缩放淡入，延迟由内联 --enter-delay 给 */
+.treeviz-node-body.is-entering {
+  animation: treeviz-node-in 380ms cubic-bezier(.22, .68, .32, 1) var(--enter-delay, 0ms) both;
+}
+
+/* 边入场：从"整条藏起来"收到 0，实现描边生长 */
+.treeviz-edge.is-drawing { animation: treeviz-edge-grow 360ms ease-out forwards; }
+
+@keyframes treeviz-node-in {
+  from { opacity: 0; transform: scale(.55); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes treeviz-edge-grow {
+  from { stroke-dashoffset: var(--edge-len, 0); }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes treeviz-edge-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -24; }
+}
+
+@keyframes treeviz-halo {
+  0% { opacity: .55; stroke-width: 2.4; }
+  70% { opacity: 0; stroke-width: 7; }
+  100% { opacity: 0; stroke-width: 7; }
+}
+
+@keyframes treeviz-incoming {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -16; }
+}
+
+@keyframes treeviz-badge-pop {
+  from { opacity: 0; transform: scale(.2); }
+  to { opacity: 1; transform: none; }
+}
+
+
+/* 无障碍：用户要求减少动态效果时，只保留极短过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .treeviz *,
+  .treeviz *::before,
+  .treeviz *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+/* 本步解释在树视图里是排版流的一部分：不再用绝对定位浮层盖住左子树。
+   固定宽度而不是 100%，这样容器（max-content）的宽度可预期，树仍然居中。 */
+.treeviz > .bsviz-explain {
+  width: 560px;
+  max-width: 100%;
+  margin: 0;
+  border-radius: 8px;
+  justify-self: center;
+}
+/* ---------- 结构视图扩展：路径 / 候选 / 线索边 / 图边 / 权重标注 ---------- */
+
+/* 本步路径（BST 比较路径、并查集查找链、Floyd 的 k/i/j） */
+.treeviz-node.is-onpath .treeviz-disc { stroke: #2f6fd0; stroke-width: 2.4; }
+/* 本步涉及的顶点/元素（并查集的 union 两端、图的候选顶点） */
+.treeviz-node.is-candidate .treeviz-disc { stroke: #2f6fd0; stroke-width: 2; stroke-dasharray: 5 3; }
+
+/* 线索化：线索边（前驱/后继）用棕色虚线，和真实孩子指针区分 */
+.treeviz-edge.is-thread { stroke: #8a4b00; stroke-dasharray: 5 4; stroke-width: 1.6; }
+/* 转换/重建等"本步新增的链接" */
+.treeviz-edge.is-extra { stroke: #6b3fa0; stroke-dasharray: 4 4; stroke-width: 2; }
+/* 自定义代码：指针从上一步的结点挪到这一步的结点（两端不一定是父子，所以单独一条样式 + 流动感） */
+.treeviz-edge.is-move {
+  stroke: #7a3fd0;
+  stroke-width: 2.2;
+  stroke-dasharray: 7 5;
+  opacity: .9;
+  animation: treeviz-edge-flow 900ms linear infinite;
+}
+/* 自定义代码：本步写了这个结点的值 / 本步 malloc 出来的结点 */
+.treeviz-node.is-changed .treeviz-disc { stroke: var(--tree-incoming); stroke-width: 2.6; }
+.treeviz-node.is-alloc .treeviz-disc { stroke: #2f8f5b; stroke-width: 2; stroke-dasharray: 3 3; }
+/* 自定义代码：这一步把某个孩子指针置成 NULL —— 在结点旁边画一个虚线空槽 ∅ */
+.treeviz-slot { fill: #fff; stroke: #8796ab; stroke-width: 1.6; stroke-dasharray: 3 3; }
+.treeviz-slot-text { font: 700 10px/1 var(--viz-font, system-ui, sans-serif); fill: #6b7788; }
+.treeviz-slot-field { font: 500 9px/1 var(--viz-font, system-ui, sans-serif); fill: var(--tree-muted); }
+.treeviz-slot-link { stroke: #8796ab; stroke-width: 1.4; stroke-dasharray: 2 3; opacity: .9; }
+/* 图的普通边与"已选中的树边"（MST/生成树） */
+.treeviz-edge.is-graph { stroke: #8796ab; stroke-width: 2; }
+.treeviz-edge.is-tree { stroke: var(--tree-visited-stroke); stroke-width: 3; }
+/* 权重/边长标注：白描边压在线上，保证任何底色都读得清 */
+.treeviz-edge-label {
+  font: 600 11px/1 var(--viz-font, system-ui, sans-serif);
+  fill: #243049;
+  stroke: #fff;
+  stroke-width: 3.5;
+  paint-order: stroke;
+}
+/* 节点下方的小字（哈夫曼权重、并查集秩） */
+.treeviz-sub { font: 500 10px/1 var(--viz-font, system-ui, sans-serif); fill: var(--tree-muted); }
+
+/* 图视图图例多两项 */
+.treeviz-legend-item.is-path { border-color: #2f6fd0; color: #1f4f94; }
+.treeviz-legend-item.is-tree { background: var(--tree-visited-bg); border-color: var(--tree-visited-stroke); color: var(--tree-visited-text); }
+/* ---------- 结构视图扩展 2：多关键字矩形节点 / 行文本 / 叶标记 / 红黑 ---------- */
+
+/* B 树、B+ 树的一个节点装多个关键字：矩形 + 每行一个键 */
+.treeviz-disc.is-rect { stroke-width: 1.8; }
+.treeviz-line { font: 700 12px/1 var(--viz-font, system-ui, sans-serif); fill: var(--tree-text); }
+/* 叶节点标记（B 树/B+ 树的叶） */
+.treeviz-tag { font: 500 9px/1 var(--viz-font, system-ui, sans-serif); fill: var(--tree-muted); }
+
+/* 红黑树配色：红节点浅红底红边，黑节点深色描边。当前节点优先，所以排除 .is-current */
+.treeviz-node.is-red:not(.is-current) .treeviz-disc { fill: #fdeaea; stroke: #c0392b; }
+.treeviz-node.is-red:not(.is-current) .treeviz-id { fill: #8f2020; }
+.treeviz-node.is-black:not(.is-current) .treeviz-disc { fill: #fff; stroke: #2b3648; stroke-width: 2.2; }
+.treeviz-node.is-black:not(.is-current) .treeviz-id { fill: #172033; }
+/* 路径/候选描边也不要盖掉当前节点的高亮 */
+.treeviz-node.is-onpath:not(.is-current) .treeviz-disc { stroke: #2f6fd0; stroke-width: 2.4; }
+.treeviz-node.is-candidate:not(.is-current) .treeviz-disc { stroke: #2f6fd0; stroke-width: 2; stroke-dasharray: 5 3; }
+/* ---------- 自定义代码：伴生视图（主视图之外的数据结构） ----------
+   主视图一次只画一个结构，其余数组 / 矩阵 / 其它链树图在这里一起显示。
+   只依赖层的类型，不认识任何算法（见 custom-code/companion-views.js）。 */
+.cc-companion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 8px 4px 0;
+  padding: 8px;
+  background: var(--viz-explain-bg, #f7f8fb);
+  border: 1px solid var(--viz-explain-border, #e3e8ee);
+  border-radius: 8px;
+}
+.cc-companion-card {
+  min-width: 120px;
+  max-width: 46%;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid var(--viz-explain-border, #e3e8ee);
+  border-radius: 6px;
+}
+.cc-companion-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+  font: 600 12px/16px var(--viz-font, system-ui, sans-serif);
+  color: var(--tree-text, #202633);
+}
+.cc-companion-meta { font-weight: 400; font-size: 11px; color: var(--tree-muted, #8792a6); }
+.cc-cells { display: flex; flex-wrap: wrap; gap: 3px; }
+.cc-cell {
+  min-width: 22px;
+  padding: 2px 5px;
+  text-align: center;
+  background: #eef2f8;
+  border: 1px solid #d5dde9;
+  border-radius: 4px;
+  font: 12px/16px Consolas, monospace;
+  color: #243049;
+}
+.cc-cell.is-unknown { color: #8792a6; background: #f6f7fa; }
+.cc-cell.is-focus { background: #ffe6a8; border-color: #c98a12; color: #6b3f00; font-weight: 700; }
+.cc-cell.cc-more { background: none; border-style: dashed; color: #8792a6; }
+.cc-matrix { border-collapse: collapse; font: 12px/16px Consolas, monospace; }
+.cc-matrix-cell {
+  min-width: 20px;
+  padding: 1px 4px;
+  text-align: center;
+  border: 1px solid #e3e8ee;
+  color: #243049;
+}
+.cc-matrix-cell.is-focus { background: #ffe6a8; border-color: #c98a12; font-weight: 700; }
+.cc-companion-line { margin: 2px 0 0; font: 12px/16px Consolas, monospace; color: #243049; word-break: break-all; }

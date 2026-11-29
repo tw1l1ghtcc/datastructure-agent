@@ -12,16 +12,16 @@ const server = spawn(process.execPath, ['backend/src/server.js'], {
   windowsHide: true,
 });
 const examples = [
-  ['binary-tree-preorder', ['A', 'B', 'D', 'C'], /递归栈/],
-  ['binary-tree-inorder', ['B', 'D', 'A', 'C'], /递归栈/],
-  ['binary-tree-postorder', ['D', 'B', 'C', 'A'], /递归栈/],
-  ['binary-tree-level-order', ['A', 'B', 'C', 'D'], /分层访问结果/],
-  ['binary-tree-reconstruction', { root: 'A', nodes: [{ id: 'A', left: 'B', right: 'C' }, { id: 'B', left: null, right: 'D' }, { id: 'D', left: null, right: null }, { id: 'C', left: null, right: null }] }, /重建区间/],
-  ['threaded-binary-tree', ['B', 'D', 'A', 'C'], /前驱线索/],
-  ['tree-forest-conversion', { root: 'A', nodes: [{ id: 'A', left: 'B', right: 'D' }, { id: 'B', left: null, right: 'C' }, { id: 'C', left: null, right: null }, { id: 'D', left: null, right: null }] }, /左孩子右兄弟表示/],
-  ['tree-forest-traversal', ['A', 'B', 'C', 'D'], /有序森林/],
-  ['huffman-coding', ['00', '01', '1'], /码字表/],
-  ['binary-search-tree', [3, 4, 5, 7], /中序结果/],
+  ['binary-tree-preorder', ['A', 'B', 'D', 'C']],
+  ['binary-tree-inorder', ['B', 'D', 'A', 'C']],
+  ['binary-tree-postorder', ['D', 'B', 'C', 'A']],
+  ['binary-tree-level-order', ['A', 'B', 'C', 'D']],
+  ['binary-tree-reconstruction', { root: 'A', nodes: [{ id: 'A', left: 'B', right: 'C' }, { id: 'B', left: null, right: 'D' }, { id: 'D', left: null, right: null }, { id: 'C', left: null, right: null }] }],
+  ['threaded-binary-tree', ['B', 'D', 'A', 'C']],
+  ['tree-forest-conversion', { root: 'A', nodes: [{ id: 'A', left: 'B', right: 'D' }, { id: 'B', left: null, right: 'C' }, { id: 'C', left: null, right: null }, { id: 'D', left: null, right: null }] }],
+  ['tree-forest-traversal', ['A', 'B', 'C', 'D']],
+  ['huffman-coding', ['00', '01', '1']],
+  ['binary-search-tree', [3, 4, 5, 7]],
 ];
 
 async function startRun(page, id, expectedStatus = 200) {
@@ -43,7 +43,8 @@ async function assertStep(page, run, index) {
     document.querySelector('#code-lines [aria-current="step"]')?.dataset.lineId === lineId,
   { index, lineId: step.lineId });
   assert.equal(await page.locator('#step-description').textContent(), step.description);
-  assert.equal(await page.locator('[data-explain-host] .bsviz-caption').textContent(), step.description);
+  // 001 树视图把「本步解释」排进树视图自身的流里（不再用绝对定位浮层盖住树），所以两处都要能找到。
+  assert.equal(await page.locator('[data-explain-host] .bsviz-caption, .treeviz .bsviz-caption').textContent(), step.description);
 }
 
 let browser;
@@ -61,7 +62,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(base);
-  for (const [id, result, caption] of examples) {
+  for (const [id, result] of examples) {
     await selectWorkbenchAlgorithm(page, id);
     await page.click('#fillDemo');
     if (await page.locator('#tree-next').isVisible()) await page.click('#tree-next');
@@ -74,7 +75,9 @@ try {
     await assertStep(page, run, 1);
     await page.click('[data-t="last"]');
     await assertStep(page, run, run.steps.length - 1);
-    assert.match(await page.locator('.level-order-tables').innerText(), caption, id);
+    // 001 统一标准：第五章全部走结构视图（不再有状态表），所以断言改成"结构与步骤同步"
+    assert.ok(await page.locator('.treeviz [data-node-id]').count() > 0, id + ' 结构视图应画出节点');
+    assert.match(await page.locator('.treeviz').innerText(), /当前节点/, id + ' 结构视图要有图例');
     await page.click('#prevBtn');
     const currentIndex = run.steps.length - 2;
     await assertStep(page, run, currentIndex);
@@ -133,11 +136,8 @@ try {
   await assertStep(page, worst, missing.stepIndex);
   assert.equal(missing.variables.path.length, 64);
   assert.match(await page.locator('#varValue').innerText(), /查找 64 · 未找到/);
-  const tableViewport = page.locator('[data-viz-body]');
-  assert.ok(await tableViewport.evaluate(element => {
-    element.scrollTop = element.scrollHeight;
-    return element.scrollTop > 0;
-  }), 'Large state tables can be scrolled');
+  // 001：BST 已换成结构视图（不再有可滚动状态表），改为核对"64 个键全部画出来"
+  assert.ok(await page.locator('.treeviz [data-node-id]').count() >= 60, 'Large BST draws every key as a tree node');
   const stepLookup = await page.request.get(base + '/api/runs/' + worst.runId + '/steps/' + missing.stepIndex);
   assert.deepEqual((await stepLookup.json()).step, missing);
   await page.click('#tutor-toggle');

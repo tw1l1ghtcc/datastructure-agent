@@ -10,14 +10,11 @@
   background: #fff;
 }
 
-/* 卡片：与 plus01&02 里 .viz-host .canvas-card 同一套（本项目没有这些类，必须自带，
-   否则结构族的卡头/边框/间距全丢，看着就像"什么都没画出来"）。
-   注意选择器都限定在 .plus-viz 下，不会碰到本项目既有的 .bsviz-* 样式。 */
+/* 卡片只当"分区"，不画边界框：结构族的内容自带几何（格子 / 结点 / 指针胶囊），
+   外面再套一圈圆角边框只是噪音，也和项目的数组/结构视图观感对不上。
+   所以这里**没有** border / border-radius / overflow，卡头也不画分隔线。 */
 .plus-viz .canvas-card {
-  background: #fff;
-  border: 1px solid #e3e8ee;
-  border-radius: 8px;
-  overflow: hidden;
+  background: transparent;
 }
 
 .plus-viz .canvas-card header {
@@ -25,15 +22,18 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 9px 13px;
-  border-bottom: 1px solid #e3e8ee;
+  padding: 6px 2px;
   font-size: 11px;
   color: #6b7686;
 }
 
 .plus-viz .canvas-card header b { color: #172033; font-size: 12px; }
 
-.plus-viz > .canvas-card + .canvas-card { margin-top: 12px; }
+/* 卡头右侧那串「渲染器类名 · style · N 格」是自检信息（TDSStackForm / TOneArrayForm…），
+   学生界面不显示；DOM 里仍保留文本，自检脚本照旧能读。 */
+.plus-viz .canvas-card header span { display: none; }
+
+.plus-viz > .canvas-card + .canvas-card { margin-top: 18px; }
 /* anim.css -- plus01&02 的**动画挂载点**：全部挂在 svg 元素上（不再是 canvas 整帧重绘）
  *
  * 两层结构（与 app/prim-dom.js 一一对应，别合并回一层）：
@@ -53,7 +53,9 @@
   width: 100%;
   background: #fff;
   border-radius: 0 0 10px 10px;
-  overflow: hidden;
+  /* 长数组的画布会比可见区宽（每格至少 44px，不压格不截断）→ 这里横向滚动，别的方向照旧裁掉 */
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .avc-svg {
@@ -179,3 +181,60 @@
  * ------------------------------------------------------------------------- */
 .prototype-marker.is-free { --marker-text: #0b5cad; --marker-bg: #e7f1fd; }
 .prototype-marker.is-free text { font-size: 10px; }
+
+/* ---------------------------------------------------------------------------
+ * 跨结构搬移的虚线箭头（`post[pn] = ops[top - 1]` 这类"不同线性数据之间赋值"）
+ *
+ * 卡片是一层一张卡、各一个 <svg>，箭头只能画在包着所有卡片的那层上（.plus-viz 是 relative）。
+ * 覆盖层尺寸按内容（scrollWidth/Height）算，坐标减掉滚动量，所以跟着容器一起滚。
+ * 虚线 + 走马灯动画表示"正在搬"，末端箭头表示去向。
+ * ------------------------------------------------------------------------- */
+.avc-flow-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+}
+.avc-flow {
+  fill: none;
+  stroke: #d98432;
+  stroke-width: 1.6;
+  stroke-dasharray: 7 5;
+  animation: avc-flow-dash 900ms linear infinite;
+}
+.avc-flow-arrow { fill: #d98432; }
+.avc-flow-label { fill: #a85f16; font-size: 10px; font-weight: 600; }
+/* 赋值两侧的格子也上色（由覆盖层加/撤类，渲染器不用知道流向） */
+.avc-pos.avc-flow-cell-from > .avc-el > rect {
+  stroke: #d98432;
+  stroke-width: 2.4;
+  fill: #fdf1e0;
+}
+.avc-pos.avc-flow-cell-to > .avc-el > rect {
+  stroke: #b5651d;
+  stroke-width: 2.4;
+  fill: #fbeee0;
+}
+.avc-pos.avc-flow-cell-from > .avc-el > text,
+.avc-pos.avc-flow-cell-to > .avc-el > text { fill: #8a4b00; font-weight: 700; }
+@keyframes avc-flow-dash {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -24; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avc-flow { animation: none; }
+}
+/* 卡片来源角标：静态分析 / 运行期观测（用户 2026-11-29） */
+.canvas-card header b .avc-origin{margin-left:6px;padding:1px 6px;border:1px solid #c7d0de;border-radius:999px;font-style:normal;font-size:10px;font-weight:600;line-height:1.5;vertical-align:2px;background:#f2f5fa;color:#445068;letter-spacing:.02em}
+.canvas-card header b .avc-origin-runtime{background:#fff6e8;border-color:#e8c97a;color:#8a5a12}
+
+
+/* 舞台级跨卡箭头（用户 2026-11-29） */
+.plus-viz{position:relative}
+.avc-flow-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.avc-flow-line{fill:none;stroke:#d08a2a;stroke-width:1.6;stroke-dasharray:5 4;opacity:.95}
+.avc-flow-head{fill:none;stroke:#d08a2a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.avc-flow-label{fill:#a9661a;font-size:11px;font-family:system-ui,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px}
+

@@ -4,16 +4,11 @@
  * 这是整个项目的唯一范围来源：docs 的两张总表、README 目录、界面下拉全部由它生成，
  * 避免「文档写一套、代码做另一套」。运行 `npm run docs` 重新生成。
  */
-import { PKG_A } from './a.js';
-import { PKG_B } from './b.js';
-import { PKG_C } from './c.js';
-import { PKG_D } from './d.js';
 import { PKG_E } from './e.js';
 import { PKG_F } from './f.js';
-import { PKG_G } from './g.js';
 import { DATA_STRUCTURES, DS_BY_ID, RENDERERS, BACKENDS, FAMILY_RULE, resolveStyle, styleOptions } from './datastructures.js';
 
-export const PACKAGES = [PKG_A, PKG_B, PKG_C, PKG_D, PKG_E, PKG_F, PKG_G];
+export const PACKAGES = [PKG_E, PKG_F];
 // 数据结构侧的工具也从这里再导出：界面与文档只认一个入口，
 // 避免出现"从 index.js 导入了 datastructures.js 才有的名字"这类链接期错误（整页会静默失效）。
 export { DATA_STRUCTURES, DS_BY_ID, RENDERERS, BACKENDS, FAMILY_RULE, resolveStyle, styleOptions };

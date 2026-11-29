@@ -23,6 +23,10 @@ const configs = {
   'huffman-coding': { title: '哈夫曼编码', form: 'symbols',
     fields: [['candidates', '候选节点'], ['selected', '选中节点'], ['weightedPathLength', '带权路径长度'], ['encodedBitLength', '编码总位数']],
     prompt: '这一步为什么选择这两个节点？' },
+  // 002 示例库 G 包新案例（onlyExample：只挂「示例库 · 二叉树与树的应用」）
+  'binary-tree-mirror': { title: '二叉树镜像（交换左右子树）', form: 'binary', onlyExample: true,
+    fields: [['currentNode', '当前节点'], ['swapped', '已交换结点数'], ['stack', '递归栈（栈顶在右）'], ['childNode', '本步进入的孩子']],
+    prompt: '交换左右孩子之后，为什么还要对两棵子树继续镜像？' },
   'binary-search-tree': { title: '二叉排序树', form: 'operations',
     fields: [['operation', '当前操作'], ['currentNode', '当前节点键'], ['path', '比较路径（键）'], ['lastResult', '最近完成的操作']],
     prompt: '为什么这一步沿这个方向继续查找？' },

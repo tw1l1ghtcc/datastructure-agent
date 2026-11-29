@@ -1,0 +1,301 @@
+/* 学习笔记右侧目录（任务 003）
+ *
+ * 版式：正文在左、目录在右（sticky，跟着滚）；目录装在一个**有限框**里，
+ * 一次显示 6 条（--toc-rows × --toc-row-h，两个值由 toc.js 写进来，保证与 JS 只有一份真值），
+ * 超出在框内滚动，不带动整页。
+ */
+
+.note-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 24px;
+  align-items: start;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* 正文在栅格里不再自己收紧（原来 900px + 居中），宽度交给栅格 */
+.note-layout .note-content { max-width: none; margin: 0; }
+
+/* 目录收起时（绪论、未选单元、读取失败）收成一列：别留一条 236px 的空列 */
+.note-layout[data-toc="off"] { grid-template-columns: minmax(0, 1fr); }
+
+.note-toc { position: sticky; top: 86px; align-self: start; min-width: 0; }
+.note-toc[hidden] { display: none; }
+
+.note-toc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px 8px;
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.note-toc-count { font-size: 10px; letter-spacing: 0; color: #9aa4b5; font-variant-numeric: tabular-nums; }
+
+/* 有限框：
+ *   .note-toc-box    带边框的外框（不滚动）——进度线与指示条钉在这一层，不会随内容滚走
+ *   .note-toc-scroll 真正滚动的那一层，高度 = 行高 × 6（两个值由 toc.js 写进自定义属性）
+ */
+.note-toc-box {
+  position: relative;
+  padding: 6px 8px 6px 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px #3327590f;
+}
+
+.note-toc-scroll {
+  max-height: calc(var(--toc-row-h, 34px) * var(--toc-rows, 6));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cdd6e4 transparent;
+}
+.note-toc-scroll::-webkit-scrollbar { width: 6px; }
+.note-toc-scroll::-webkit-scrollbar-thumb { background: #cdd6e4; border-radius: 6px; }
+.note-toc-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.note-toc-list { position: relative; display: flex; flex-direction: column; gap: 2px; }
+
+/* 折叠分组：父条目一行 + 子节容器。容器高度用 grid-template-rows 0fr↔1fr 过渡，
+   不需要 JS 量高度，也不用 position:absolute 抖一下。 */
+.note-toc-group {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 220ms cubic-bezier(.22, .68, .32, 1);
+}
+.note-toc-group[data-open="0"] { grid-template-rows: 0fr; }
+.note-toc-group > .note-toc-group-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 自加特效 1：当前小节的滑动指示条（只用 transform/height 补间，不触发布局） */
+.note-toc-marker {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--accent), #35a37a);
+  opacity: 0;
+  transition: transform 260ms cubic-bezier(.22, .68, .32, 1), height 260ms cubic-bezier(.22, .68, .32, 1), opacity 180ms ease;
+  pointer-events: none;
+}
+
+/* 自加特效 2：阅读进度线（贴在框的左边，随滚动增长） */
+.note-toc-progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 0;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #6650cf, #2f8f66);
+  opacity: 0;
+  transition: height 140ms linear, opacity 200ms ease;
+  pointer-events: none;
+}
+
+/* 一行 = 跳转按钮 +（有子节时）右侧折叠控件；行本身是容器，配色/高亮挂在行上 */
+.note-toc-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: calc(var(--toc-row-h, 34px) - 2px);
+  padding: 0 4px 0 8px;
+  border-radius: 9px;
+  color: #3c4a63;
+  font-size: 12.5px;
+  line-height: 1.35;
+  /* 悬停**只变文字颜色**（用户 2026-11-25 明确：不要底色、不要位移） */
+  transition: color 160ms ease, background 160ms ease;
+}
+.note-toc-row[data-level="2"] { padding-left: 18px; font-size: 12px; color: #5d6a80; }
+
+/* 跳转按钮：占满整行左侧，悬停/聚焦只改文字色 */
+.note-toc-jump {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--toc-row-h, 34px) - 2px);
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+.note-toc-row:hover .note-toc-jump,
+.note-toc-jump:focus-visible { color: var(--accent); outline: none; }
+.note-toc-row:hover .note-toc-num,
+.note-toc-jump:focus-visible .note-toc-num { color: var(--accent); }
+/* 键盘聚焦要看得见（这是无障碍，不是悬停提示） */
+.note-toc-jump:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* 右侧展开/收起控件：子节折叠用 */
+.note-toc-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #9aa4b5;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease;
+}
+.note-toc-toggle:hover,
+.note-toc-toggle:focus-visible { color: var(--accent); outline: none; }
+.note-toc-toggle:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.note-toc-toggle[aria-expanded="false"] .note-toc-caret { transform: rotate(-90deg); }
+.note-toc-caret { display: block; transition: transform 200ms cubic-bezier(.22, .68, .32, 1); }
+
+.note-toc-row.is-active { background: #efeaff; color: var(--accent); font-weight: 600; }
+.note-toc-row.is-active .note-toc-num { color: var(--accent); }
+.note-toc-row.is-active .note-toc-toggle { color: var(--accent); }
+
+.note-toc-num {
+  flex: none;
+  min-width: 2.6em;
+  font-size: 11px;
+  color: #9aa4b5;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.note-toc-row.is-unnumbered .note-toc-num { display: none; }
+
+.note-toc-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 自加特效 4：换单元时条目错峰淡入（只在 data-enter=1 的那一次播） */
+.note-toc[data-enter="1"] .note-toc-row { animation: note-toc-in 320ms cubic-bezier(.22, .68, .32, 1) both; }
+.note-toc[data-enter="1"] .note-toc-row { animation-delay: calc(var(--toc-delay, 0) * 1ms); }
+@keyframes note-toc-in {
+  from { opacity: 0; transform: translateX(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 自加特效 5：从目录跳过去的那一节短暂高亮（900ms 后由 JS 撤类，不常驻） */
+.note-heading-flash { animation: note-heading-flash 900ms ease-out both; }
+@keyframes note-heading-flash {
+  0% { background: #efeaff; box-shadow: 0 0 0 6px #efeaff; }
+  100% { background: transparent; box-shadow: none; }
+}
+
+/* ---------------------------------------------------------------------------
+ * 默认收成"长条色块"，鼠标移上去（或键盘聚焦进来）才展开成完整目录
+ *
+ * · 只在"真有鼠标悬停能力"的宽屏上生效（@media (hover:hover) and (pointer:fine)），
+ *   触摸屏与窄屏保持完整目录 —— 那边没有悬停，收起来就再也打不开了；
+ * · 收起时不改栅格列宽（正文不跟着回流），色块靠右，展开时向左长出去；
+ * · 色块 = 界面主色的细长条（宽 5px ≈ 原来 14px 的三分之一），
+ *   里面**只留一条水平居中、贴顶的白色进度条**；竖排"目录"与当前小节的指示条收起时都不画
+ *   （用户 2026-11-25：中间那条多余的白条删掉，顶格白条放中间，色块用界面紫、宽度缩到三分之一）。
+ * ------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) and (min-width: 1101px) {
+  /* 14px 的三分之一 */
+  .note-toc { --toc-rail-w: 5px; --toc-open-w: 236px; }
+
+  /* 收起时标题行还在占位（避免展开时整块往下跳），只是看不见 */
+  .note-toc-head { opacity: 0; transition: opacity 160ms ease; }
+  .note-toc:hover .note-toc-head,
+  .note-toc:focus-within .note-toc-head { opacity: 1; }
+
+  .note-toc-box {
+    width: var(--toc-rail-w);
+    margin-left: auto;                     /* 贴右；展开时向左生长 */
+    padding: 0;
+    border-color: transparent;
+    box-shadow: none;
+    background: var(--accent);             /* 与界面一致的主色，不用渐变 */
+    overflow: hidden;
+    transition: width 260ms cubic-bezier(.22, .68, .32, 1),
+                padding 260ms cubic-bezier(.22, .68, .32, 1),
+                background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  /* 收起时只留一条白条：阅读进度（竖向、水平居中、从顶端开始） */
+  .note-toc-progress {
+    left: 50%;
+    margin-left: -1px;
+    min-height: 10px;      /* 刚打开笔记时进度是 0：留一小截，别让长条变成光板 */
+    background: #fff;
+    opacity: .92;
+  }
+  /* 当前小节的指示条收起时不画 —— 5px 宽放不下两条白条，它就是"多余的那条" */
+  .note-toc-marker { display: none; }
+
+  .note-toc-scroll { opacity: 0; pointer-events: none; transition: opacity 140ms ease; }
+  .note-toc:hover .note-toc-scroll,
+  .note-toc:focus-within .note-toc-scroll { opacity: 1; pointer-events: auto; }
+
+  /* —— 悬停 / 键盘聚焦：展开成完整目录 —— */
+  .note-toc:hover .note-toc-box,
+  .note-toc:focus-within .note-toc-box {
+    width: var(--toc-open-w);
+    padding: 6px 8px 6px 12px;
+    border-color: var(--border);
+    background: #fff;
+    box-shadow: 0 10px 28px #3327590f;
+  }
+  /* 展开后进度线回到左边缘、指示条回来（此时两条白条各有各的活） */
+  .note-toc:hover .note-toc-progress,
+  .note-toc:focus-within .note-toc-progress {
+    left: 0;
+    margin-left: 0;
+    background: linear-gradient(180deg, #6650cf, #2f8f66);
+    opacity: 1;
+  }
+  .note-toc:hover .note-toc-marker,
+  .note-toc:focus-within .note-toc-marker {
+    display: block;
+    background: linear-gradient(180deg, var(--accent), #35a37a);
+  }
+}
+
+/* 窄屏：目录挪到正文上方，框收成 3 条高，避免占掉半屏 */
+@media (max-width: 1100px) {
+  .note-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .note-toc { position: static; order: -1; }
+  .note-toc-box { max-height: calc(var(--toc-row-h, 34px) * 3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-toc-row,
+  .note-toc-jump,
+  .note-toc-toggle,
+  .note-toc-caret,
+  .note-toc-group,
+  .note-toc-marker,
+  .note-toc-progress,
+  .note-toc-box,
+  .note-toc-head,
+  .note-toc-scroll { transition: none; }
+  .note-toc[data-enter="1"] .note-toc-row { animation: none; }
+  .note-heading-flash { animation-duration: 1ms; }
+}

@@ -39,13 +39,16 @@ try {
   assert.deepEqual(run.result, { setCount: 2, failedOps: [] });
   await page.locator('#uf-edit').waitFor();
   assert.equal(await page.locator('#uf-fields').isHidden(), true);
-  const rows = page.locator('.uf-table tbody tr');
-  assert.equal(await rows.count(), 4);
+  // 001 统一标准：并查集改走结构视图（父指针画成森林），不再有父节点表
+  const nodes = page.locator('.treeviz [data-node-id]');
+  const parentEdges = page.locator('.treeviz line');
+  assert.equal(await nodes.count(), 4, '四个元素各是一个节点');
   await page.click('[data-t="last"]');
-  assert.deepEqual(await rows.evaluateAll(rows => rows.map(row => row.cells[1].textContent)), ['A', 'A', 'A', 'D']);
+  // 默认样例把 A/B、C/D、A/D 合并完 → 只剩一个集合，4 个元素 3 条父边
+  assert.equal(await parentEdges.count(), 3, '合并完成后应有 3 条父边');
   assert.equal(await page.locator('#varMid').innerText(), '2');
   await page.click('#resetBtn');
-  assert.deepEqual(await rows.evaluateAll(rows => rows.map(row => row.cells[1].textContent)), ['A', 'B', 'C', 'D']);
+  assert.equal(await parentEdges.count(), 0, '初始化时每个元素各自为根，没有父边');
   await page.click('#nextBtn');
   assert.equal(await page.locator('#code-lines .active').getAttribute('data-line-id'), 'parent-self');
   await page.click('#tutor-toggle');

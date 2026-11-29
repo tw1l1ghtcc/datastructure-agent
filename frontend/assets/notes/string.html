@@ -179,6 +179,7 @@ int StrCompare(const SString *S, const SString *T) {
 </code></pre>
 <p><code>StrCompare</code> 以有效输入对象为前提，返回 -1、0、1。定长串清空只改长度；旧字符留在数组中不再属于有效串值，不能对嵌入数组调用 <code>free</code>。</p>
 <h5>连接与求子串</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch4-substring">连接与求子串</a>——位序从 1 起，子串不是从下标开始数。</p>
 <pre><code class="language-cpp">bool StrConcat(SString *result, const SString *A, const SString *B) {
     if (result == NULL || A == NULL || B == NULL ||
         A-&gt;length + B-&gt;length &gt; MAX_STR_LEN) {
@@ -213,6 +214,7 @@ bool SubString(SString *result, const SString *S, int pos, int len) {
 <p>非空子串要求 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>≤</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo>≤</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">1\le pos\le n</annotation></semantics></math></span>、<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>&lt;</mo><mi>l</mi><mi>e</mi><mi>n</mi><mo>≤</mo><mi>n</mi><mo>−</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0&lt;len\le n-pos+1</annotation></semantics></math></span>。本页允许 <code>len=0</code>，其中 <code>pos=n+1</code> 也合法，但此处不能读取字符。</p>
 <p><strong>例：</strong> <code>&#39;abcde&#39;</code> 从位序 2 取长 3，得到 <code>&#39;bcd&#39;</code>，不是下标 2 开始的 <code>&#39;cde&#39;</code>。</p>
 <h5>串插入与删除</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch4-string-insert">串插入与删除</a>——插入重建整串、删除只做前移。</p>
 <pre><code class="language-cpp">bool StrInsert(SString *S, int pos, const SString *T) {
     if (S == NULL || T == NULL || pos &lt; 1 || pos &gt; S-&gt;length + 1 ||
         S-&gt;length + T-&gt;length &gt; MAX_STR_LEN) {
@@ -250,6 +252,7 @@ bool StrDelete(SString *S, int pos, int len) {
 <p>插入保持原字符和插入串各自次序，不表示把字符按值排序；删除是按连续片段删除，不是删除所有同值字符。</p>
 <h5>非重叠替换的函数与语义</h5>
 <p>本页从左向右在原串上选择不重叠匹配，用 V 替换 T；新写出的 V 不再次参加本次匹配。T 不能为空，V 可以为空。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch4-string-replace">非重叠替换</a>——新写出的 V 不再参与本次匹配。</p>
 <pre><code class="language-cpp">bool AppendChar(SString *S, char ch) {
     if (S-&gt;length == MAX_STR_LEN) {
         return false;
@@ -394,6 +397,7 @@ bool ReplaceAll(SString *result, const SString *S,
 <h5>堆分配存储与动态空间</h5>
 <p>堆分配存储仍是顺序表示，只是字符空间按需要动态申请；“堆分配”中的堆指动态内存区，不是优先队列中的堆结构。</p>
 <p>下面的 HString 采用 <strong>0 基字符数组</strong>，维护独立长度，并额外保留末尾 <code>\0</code>。这是此组函数的实现选择；堆分配表示本身并不强制使用结束标记。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch4-heap-string">堆分配串</a>——赋值与连接都重新申请空间再释放旧区。</p>
 <pre><code class="language-cpp">typedef struct {
     char *ch;
     int length;
@@ -583,6 +587,7 @@ bool BlockGet(const BlockString *S, int pos, char *out) {
 </ul>
 <h5>BF算法的思想与函数</h5>
 <p>BF（朴素匹配）逐个尝试候选起点。从模式首字符向后比较；一旦失配，将候选起点右移一位，模式从头再比。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/naive-string-match">朴素模式匹配</a>——双层循环、提前剪枝、全量匹配三种写法。</p>
 <pre><code class="language-cpp">int IndexBF(const SString *S, const SString *T, int pos) {
     if (S == NULL || T == NULL || pos &lt; 1 || pos &gt; S-&gt;length + 1) {
         return 0;
@@ -732,6 +737,7 @@ T[1..\ell]=T[j-\ell..j-1]\},\qquad j\ge2</annotation></semantics></math></span><
 <p>所以 next=<code>[0,1,1,2,3,4]</code>，这里列出的第一项对应 next[1]，不是 next[0]。</p>
 <p><strong>手算步骤：</strong> 标出 j → 只取它之前的 j-1 个字符 → 列出真前缀与真后缀 → 找最长相等部分 → 长度加 1。首位写 0。</p>
 <h5>线性时间求next的函数</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/kmp">KMP</a>——选「v1 next 前缀长度表」，看 next 表逐位长出来。</p>
 <pre><code class="language-cpp">bool GetNext(const SString *T, int next[], int capacity) {
     if (T == NULL || next == NULL || capacity &lt; T-&gt;length + 1) {
         return false;
@@ -763,6 +769,7 @@ T[1..\ell]=T[j-\ell..j-1]\},\qquad j\ge2</annotation></semantics></math></span><
 <p><code>k==0 || ...</code> 的短路求值保证不比较 <code>T-&gt;ch[0]</code>。<code>next[0]</code> 不需要初始化，也不应读取。</p>
 <p>预处理 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(m)</annotation></semantics></math></span>：j 只向前；k 的增加次数受 j 的推进次数限制，回退使 k 严格减小，因此累计回退次数也是线性的。不能因为代码有 while 和回退，就直接判成 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>m</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(m^2)</annotation></semantics></math></span>。</p>
 <h5>KMP首次匹配的函数</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/kmp">KMP</a>——看失配后模式指针怎么退、主串指针为什么不回退。</p>
 <pre><code class="language-cpp">// next 必须是为当前 T 正确生成的 next 或 nextval 表。
 int IndexKMP(const SString *S, const SString *T, int pos,
              const int next[]) {
@@ -1075,6 +1082,7 @@ next[j],&amp;\text{其他情况}
 <p>所以 nextval=<code>[0,1,0,1,0,4]</code>。</p>
 <p><strong>易错点：</strong> 普通 next 的 j≥2 项至少为 1，nextval 却可能为 0；优化表记录跳过必失败候选后的位序，不能用 <code>nextval[j]-1</code> 直接回答最长公共真前后缀长度。</p>
 <h5>直接求nextval的函数</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/kmp">KMP</a>——选「v2 nextval 优化版」，对比 next 与 nextval 的差别。</p>
 <pre><code class="language-cpp">bool GetNextVal(const SString *T, int nextval[], int capacity) {
     if (T == NULL || nextval == NULL || capacity &lt; T-&gt;length + 1) {
         return false;
@@ -1105,6 +1113,7 @@ next[j],&amp;\text{其他情况}
 <p>匹配函数直接复用 <code>IndexKMP</code>，传入 nextval 即可；不要同时把主串指针回退。</p>
 <h5>统一查找接口与调用示例</h5>
 <p>下面封装“建表 → 查找 → 释放表”，普通 next 与 nextval 可切换。先把本页之前的类型、GetNext、GetNextVal 与 IndexKMP 定义放在一起。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/kmp">KMP</a>——建表、查找、释放这条完整链路在这个案例里逐步演示。</p>
 <pre><code class="language-cpp">int FindKMP(const SString *S, const SString *T, int pos,
             bool useNextVal) {
     if (S == NULL || T == NULL || pos &lt; 1 || pos &gt; S-&gt;length + 1) {

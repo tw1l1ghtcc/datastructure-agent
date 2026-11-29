@@ -151,6 +151,7 @@ long long AddDistance(long long a, long long b) {
 </ul>
 <p>本页把存在性与权分开，零权、负权都能表示；空间 O(n²)，查一条边 O(1)，扫描一个顶点全部邻居 O(n)。</p>
 <h5>邻接矩阵的初始化与边操作</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch6-adjmatrix">邻接矩阵的初始化与边操作</a>——无向图一条边写两个位置，度就是这一行非零的个数。</p>
 <pre><code class="language-cpp">typedef struct {
     char vex[MAX_GRAPH_V];
     bool edge[MAX_GRAPH_V][MAX_GRAPH_V];
@@ -233,6 +234,7 @@ int NextMatrixNeighbor(const MGraph *G, int u, int after) {
 </code></pre>
 <p>初始化为演示完整清空固定容量，实际循环为 O(MAX_GRAPH_V²)；若按实际 n 分配并初始化，就是通常的 O(n²)。无向逻辑边只增加一次 m，但需要同时维护两个对称单元。</p>
 <h5>矩阵顶点新增、改值与删除</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch6-adjmatrix">顶点的新增与删除</a>——删顶点把最后一行一列搬过来再缩 count。</p>
 <pre><code class="language-cpp">bool AddMatrixVertex(MGraph *G, char value) {
     if (G == NULL || G-&gt;n == MAX_GRAPH_V) { return false; }
     int v = G-&gt;n;
@@ -294,6 +296,7 @@ bool DeleteMatrixVertex(MGraph *G, int v) {
 <li>空间 O(n+m)，适合稀疏图；找 u→v 通常需扫描 u 的链，不能默认 O(1)。</li>
 </ul>
 <h5>邻接表的初始化、插边与边查改</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch6-adjlist">邻接表的插边与查边</a>——头插法挂到链头，查边沿链扫一遍。</p>
 <pre><code class="language-cpp">typedef struct ArcNode {
     int adjvex;
     long long weight;
@@ -387,6 +390,7 @@ bool GetALWeight(const ALGraph *G, int u, int v, long long *out) {
 </code></pre>
 <p>本页尾插保留输入边的链表顺序，插入含查重和尾部定位，不能把整段函数说成 O(1)。采用头插且已保证无重复时，单次链接才可为 O(1)。无向两表项先申请成功再链接，防止只插入半条边。</p>
 <h5>邻接表删除与资源释放</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch6-adjlist">邻接表的删边与释放</a>——改链头时要把新链头返回去，删完逐个 free。</p>
 <pre><code class="language-cpp">// 内部：删除指定链中的一个表项，不修改逻辑边计数。
 void RemoveOneALArc(ALGraph *G, int u, int v) {
     ArcNode **slot = &amp;G-&gt;vertices[u].first;
@@ -701,6 +705,7 @@ void ClearAMLGraph(AMLGraph *G) {
 </tbody></table>
 <p>邻接表可以直接沿链枚举邻居。若接口返回邻居编号，再次调用 NextNeighbor 时从链头重新查当前位置，会额外增加扫描成本；实现 BFS/DFS 时本页直接保存或使用边表游标。</p>
 <h5>度计算与邻接表顶点读写</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch6-adjlist">出度与顶点读写</a>——出度就是这条链上结点的个数。</p>
 <pre><code class="language-cpp">int ALOutDegree(const ALGraph *G, int u) {
     if (!ALVertexValid(G, u)) { return -1; }
     int count = 0;
@@ -815,6 +820,7 @@ bool ALToMatrix(const ALGraph *G, MGraph *out) {
 <p><strong>关键规则：</strong> 顶点第一次发现、准备入队时就标记已访问，不能等出队才标记；否则多个前驱可能重复把它入队，破坏队列容量和单次处理保证。</p>
 <p>在无权图或各边等权非负的图中，BFS 的发现层次就是最短边数距离。若边权不同，BFS 不保证权和最小。</p>
 <h5>邻接表BFS与遍历整个图</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=bfs">BFS（邻接表）</a>——队列保证按层推进，visited 保证每个顶点只入队一次。</p>
 <pre><code class="language-cpp">void BFSComponentAL(const ALGraph *G, int s, bool visited[],
                       int parent[], int distance[], int order[], int *count) {
     int queue[MAX_GRAPH_V];
@@ -871,6 +877,7 @@ int BFSTraverseAL(const ALGraph *G, int parent[], int distance[], int order[]) {
 <p>每个顶点至多入队一次，rear 不超过 n，因此固定 100 个队列单元足够。本组输出数组容量至少 n；order 是编号访问序列，读取标签时再查 vertices[编号].data。</p>
 <p>BFSFromAL 的 distance=-1 表示起点不可达；全图遍历的 distance 则是到<strong>各自遍历树根</strong>的距离，不是到某一个公共起点的距离。</p>
 <h5>邻接矩阵BFS与复杂度</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=bfs">BFS（邻接矩阵）</a>——同一个队列，只是找邻居要扫一整行。</p>
 <pre><code class="language-cpp">bool BFSFromMatrix(const MGraph *G, int s, int distance[], int parent[]) {
     if (!MatrixVertexValid(G, s) || distance == NULL || parent == NULL) {
         return false;
@@ -937,6 +944,7 @@ int BFSTraverseAL(const ALGraph *G, int parent[], int distance[], int order[]) {
 </tr>
 </tbody></table>
 <p>访问 ABCDEF，distance=[0,1,1,2,2,3]，parent=[-1,A,A,B,B,D]。到 F 的一条最短路径是 A→B→D→F；A→B→E→F 或 A→C→E→F 也长 3，算法按发现顺序保存其中一条。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=bfs">BFS 的父结点与路径恢复</a>——parent 一路回溯到源点就是最短层次路径。</p>
 <pre><code class="language-cpp">// 可复用于 BFS、Dijkstra 等 parent 结果；必须最终回溯到指定源 s。
 bool BuildParentPath(int n, int s, int t, const int parent[],
                       int path[], int capacity, int *length) {
@@ -963,6 +971,7 @@ bool BuildParentPath(int n, int s, int t, const int parent[],
 <h4 id="graph-dfs" tabindex="-1">6.3.2 深度优先搜索</h4>
 <h5>DFS的递归、回溯与全图遍历</h5>
 <p>DFS 沿一个未访问邻居深入，直到没有可继续的顶点，再回溯寻找其他分支。进入顶点时立即标记 visited，避免沿环无限递归。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=dfs">DFS（递归）</a>——递归栈就是回溯的记录，退回来才有下一条边。</p>
 <pre><code class="language-cpp">void DFSVisitAL(const ALGraph *G, int u, bool visited[],
                   int parent[], int order[], int *count) {
     visited[u] = true;
@@ -993,6 +1002,7 @@ int DFSTraverseAL(const ALGraph *G, int parent[], int order[]) {
 </code></pre>
 <p>外层枚举未访问顶点才能覆盖非连通图。visited 必须在整次遍历中共享，不能每递归到一个结点就清空。</p>
 <h5>显式栈模拟递归DFS</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=dfs">DFS（显式栈）</a>——自己维护栈，入栈顺序决定访问顺序。</p>
 <pre><code class="language-cpp">typedef struct {
     int vertex;
     ArcNode *next;
@@ -1051,6 +1061,7 @@ bool DFSFromIterAL(const ALGraph *G, int s, int parent[],
 <p>例：只有 A→B。从 A 开始 DFS 一次即可访问两个顶点，但强连通分量有 {A}、{B} 两个；从 B 开始全图遍历又可能需要两个根。</p>
 <p>正确强连通判定可检查：某个顶点在原图可达所有顶点，并且在反向图也可达所有顶点。计算所有强连通分量通常使用专门算法，不能把无向图计数方法直接照搬。</p>
 <p>下面给出更直观的逐源可达性判定，便于复习条件；它不是线性时间的强连通分量算法。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=strongly-connected">强连通分量</a>——两次 DFS：逆后序 + 反图。</p>
 <pre><code class="language-cpp">bool IsStronglyConnectedSimple(const ALGraph *G) {
     if (G == NULL || !G-&gt;directed || G-&gt;n == 0) { return false; }
     int distance[MAX_GRAPH_V];
@@ -1068,6 +1079,7 @@ bool DFSFromIterAL(const ALGraph *G, int s, int parent[],
 <h5>DFS判环中的有向与无向区别</h5>
 <p>有向 DFS 用三色状态：0 未发现，1 当前递归路径中，2 已完成。遇到指向状态 1 的边才证明有向环；指向已完成顶点的边不一定有环。</p>
 <p>无向图一条边保存两次，发现父子边后沿反向看到双亲不是新环，应跳过父顶点；遇到已访问、非双亲的邻点才说明有环。本规则以无重边为前提。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch6-cycle-detect">DFS 判环（有向与无向）</a>——回到栈上的结点才算环，无向图要跳过来时的边。</p>
 <pre><code class="language-cpp">bool DirectedCycleVisit(const ALGraph *G, int u, int state[]) {
     state[u] = 1;
     for (ArcNode *p = G-&gt;vertices[u].first; p != NULL; p = p-&gt;next) {
@@ -1111,6 +1123,7 @@ bool CheckDirectedCycle(const ALGraph *G, bool *hasCycle) {
 <p>Prim 每次跨“已加入顶点 / 未加入顶点”的割选最轻边；Kruskal 逐边把不同连通集合合并。都不允许选边后产生环。</p>
 <h5>Prim的数组含义与函数</h5>
 <p>key[v] 表示把未选顶点 v 接到当前树上的最小<strong>单条边权</strong>；parent[v] 是对应已选端点。它不是从起点到 v 的累计距离。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=prim">Prim</a>——候选顶点里每次取最小的那条割边。</p>
 <pre><code class="language-cpp">// -1 参数无效；0 不连通（输出只含当前可达部分）；1 成功。
 int PrimMST(const MGraph *G, int start, int parent[],
               long long chosenWeight[], long long *total) {
@@ -1147,6 +1160,7 @@ int PrimMST(const MGraph *G, int start, int parent[],
 <p>独立 inTree 标记能正确处理零权和负权；不能用 key[v]==0 代替“已加入”。选择顶点和更新各扫描 n，矩阵版 O(n²)，辅助数组 O(n)。邻接表配最小堆可做 O((n+m)log n)。</p>
 <h5>Kruskal的边排序、并查集与函数</h5>
 <p>边按权非降序检查：两端根不同才接受，根相同则会形成环，跳过。接受 n-1 条边后完成。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=kruskal">Kruskal</a>——边从小到大排序，并查集判这条边会不会成环。</p>
 <pre><code class="language-cpp">typedef struct {
     int u;
     int v;
@@ -1331,6 +1345,7 @@ int KruskalMST(const MGraph *G, GraphEdge selected[],
 <p><strong>松弛：</strong> 若已经知道 s→u 的距离估计，把 u→v 接上，比较 <code>dist[u]+w(u,v)</code> 是否比 dist[v] 更小；只有 dist[u] 可达时才能计算。</p>
 <h5 id="dijkstra" tabindex="-1">Dijkstra的确定集合与函数</h5>
 <p>每轮从未确定顶点中选 dist 最小者，将其最短距离确定，再松弛其出边。非负边保证以后经过更远的未确定点，不能反而使它更短。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=dijkstra">Dijkstra</a>——确定集合每轮扩一个最近的顶点。</p>
 <pre><code class="language-cpp">bool DijkstraMatrix(const MGraph *G, int s, long long dist[], int parent[]) {
     if (!MatrixVertexValid(G, s) || dist == NULL || parent == NULL) {
         return false;
@@ -1437,6 +1452,7 @@ int KruskalMST(const MGraph *G, GraphEdge selected[],
 <p>令 D^(k)[i][j] 表示中间顶点只允许取编号 0..k 时的最短距离，D^(-1) 为初始距离矩阵：</p>
 <div class="note-formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>D</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">[</mo><mi>i</mi><mo stretchy="false">]</mo><mo stretchy="false">[</mo><mi>j</mi><mo stretchy="false">]</mo><mo>=</mo><mi>min</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msup><mi>D</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">[</mo><mi>i</mi><mo stretchy="false">]</mo><mo stretchy="false">[</mo><mi>j</mi><mo stretchy="false">]</mo><mo separator="true">,</mo><mtext> </mtext><msup><mi>D</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">[</mo><mi>i</mi><mo stretchy="false">]</mo><mo stretchy="false">[</mo><mi>k</mi><mo stretchy="false">]</mo><mo>+</mo><msup><mi>D</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">[</mo><mi>k</mi><mo stretchy="false">]</mo><mo stretchy="false">[</mo><mi>j</mi><mo stretchy="false">]</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">D^{(k)}[i][j]=\min\bigl(D^{(k-1)}[i][j],\ D^{(k-1)}[i][k]+D^{(k-1)}[k][j]\bigr)</annotation></semantics></math></span></div>
 <p>具体代码编号从 0 开始，把 k 放在最外层；内层 i、j 可交换，但不能随意把 k 移到内层仍声称一轮得到同一结果。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=floyd">Floyd</a>——逐个放开中转点 k，矩阵每一轮都在变小。</p>
 <pre><code class="language-cpp">// dist、nextHop、undefined 均为 MAX_GRAPH_V 列、至少 n 行的数组。
 // undefined[i][j] 表示该顶点对受可达负环影响，不应使用数值作有限最短路。
 bool FloydAllPairs(const MGraph *G, long long dist[][MAX_GRAPH_V],
@@ -1615,6 +1631,7 @@ bool BuildFloydPath(int n, int s, int t, const int nextHop[][MAX_GRAPH_V],
 </ul>
 <h5>表达式DAG的建立、查重与记忆求值</h5>
 <p>本页 token 是单字符变量名或二元运算符；新增运算的孩子必须已存在，所以构造次序本身保证无环。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/expression-dag">表达式 DAG 的建立与查重</a>——相同子表达式只留一份，边指向被共享的结点。</p>
 <pre><code class="language-cpp">typedef struct {
     char token;
     bool leaf;
@@ -1707,6 +1724,7 @@ bool EvaluateExprDAG(const ExprDAG *D, int root,
 </ul>
 <h5>Kahn算法的入度队列与函数</h5>
 <p>反复取当前入度为 0 的顶点输出，相当于删去它及其出边；把新变为 0 的顶点加入候选队列。本页只改入度副本，不破坏图。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=topological-sort">拓扑排序（Kahn）</a>——入度为 0 的顶点入队，出队时把邻居入度减一。</p>
 <pre><code class="language-cpp">// unique 可为 NULL；count 输出实际排出的数量。
 // false 表示参数无效或有环；有环时 order 保留可排出的前缀。
 bool TopoSortAL(const ALGraph *G, int order[], int *count, bool *unique) {
@@ -1741,6 +1759,7 @@ bool TopoSortAL(const ALGraph *G, int order[], int *count, bool *unique) {
 <p>每条弧计一次入度、删除一次，时间 O(n+m)，队列和入度 O(n)。邻接矩阵处理时需扫描行，时间 O(n²)。空程序图返回空序列成功。</p>
 <h5>DFS完成时间的逆序拓扑</h5>
 <p>DAG 中，沿 u→v 递归后 v 应先于 u 完成；把 DFS 完成序列反转，就得到拓扑序。必须用状态检测环，不能对有环图也返回一个“看起来像拓扑”的排列。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=topological-sort">拓扑排序（DFS 完成时间逆序）</a>——完成时间越晚越靠前，逆序就是拓扑序。</p>
 <pre><code class="language-cpp">bool TopoDFSVisit(const ALGraph *G, int u, int state[], int finish[], int *count) {
     state[u] = 1;
     for (ArcNode *p = G-&gt;vertices[u].first; p != NULL; p = p-&gt;next) {
@@ -1781,6 +1800,7 @@ bool TopoSortDFS(const ALGraph *G, int order[]) {
 <h5>DAG的最短或最长路径松弛</h5>
 <p>按拓扑次序处理顶点，所有前驱先于当前顶点完成，沿出边一次松弛即可。最短路取 min，最长路取 max，时间 O(n+m)，允许负边因为不存在回路。</p>
 <p>单源最短路初始化源为 0、其他为 ∞；单源最长路初始化源为 0、其他为 -∞，都要跳过不可达源项。关键路径是在特定工程模型下采用最长路径思想，不是把 Dijkstra 的“选最小”改成“选最大”就能用于任意图。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=custom-array&sample=ch6-dag-relax">DAG 上的最短 / 最长路径松弛</a>——按拓扑序每条边只松弛一次。</p>
 <pre><code class="language-cpp">// longest=false 求最短，true 求最长；只支持 DAG。
 bool DAGPathsAL(const ALGraph *G, int s, bool longest,
                   long long best[], int parent[]) {
@@ -1847,6 +1867,7 @@ bool DAGPathsAL(const ALGraph *G, int s, bool longest,
 <p>e 是弧尾事件的最早时间，l 用弧头事件的最迟时间减去活动时长。<strong>e=l 的活动是关键活动</strong>，总余量为 0。</p>
 <p>事件 ve=vl 称事件无时间余量；两个端点都无余量，也不一定使连接它们的活动成为关键活动，仍需计算 l-e。</p>
 <h5>关键路径的拓扑计算函数</h5>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/critical-path">关键路径（ve / vl）</a>——正推最早时间、逆推最迟时间，余量为 0 的活动是关键活动。</p>
 <pre><code class="language-cpp">bool CriticalTimesAL(const ALGraph *G, long long ve[], long long vl[],
                        long long *duration, int topo[]) {
     if (G == NULL || !G-&gt;directed || G-&gt;n == 0 || ve == NULL || vl == NULL ||
@@ -2021,6 +2042,7 @@ bool GetActivityTimes(const ALGraph *G, const long long ve[],
 <p>本例所有事件都 ve=vl，但 A→C 不是关键活动，直接反驳“两个关键事件之间的活动必关键”。</p>
 <h5>枚举关键路径与输出代价</h5>
 <p>只沿关键活动，从关键源事件到完成工期的汇事件搜索，可列出真实路径，而非随意把所有关键活动拼成一条链。</p>
+<p><strong>在工作台运行这段代码</strong>：<a class="secondary page-link" href="#workbench?algorithm=plus:f/critical-path">关键路径枚举</a>——沿余量为 0 的边把整条关键路径走出来。</p>
 <pre><code class="language-cpp">void PrintCriticalDFS(const ALGraph *G, int u, const long long ve[],
                          const long long vl[], long long duration,
                          int path[], int length) {

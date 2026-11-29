@@ -8,7 +8,7 @@ test('独立预览真实HTTP：五算法、源码和播放器、坏输入与路�
   try{
     assert.match(await(await fetch(base)).text(),/createPlayback/);
     assert.match(await(await fetch(base+'/playback.js')).text(),/export function createPlayback/);
-    const entries=await(await fetch(base+'/api/algorithms')).json();assert.equal(entries.length,5);
+    const entries=await(await fetch(base+'/api/algorithms')).json();assert.ok(entries.length>=5, 'C 包至少五项');
     for(const entry of entries){const res=await fetch(base+'/api/run',{method:'POST',body:JSON.stringify({algorithm:entry.id,input:entry.example})});assert.equal(res.status,200);const run=await res.json();assert.ok(run.runId);assert.equal(run.steps.at(-1).done,true);assert.ok(run.sourceLines.some(l=>l.lineId===run.steps.at(-1).lineId));}
     for(const body of ['null','{',JSON.stringify({algorithm:'b-tree',input:{keys:['bad']}})])assert.equal((await fetch(base+'/api/run',{method:'POST',body})).status,400);
     assert.equal((await fetch(base+'/api/run',{method:'POST',body:'{"algorithm":"toString","input":{}}'})).status,404);

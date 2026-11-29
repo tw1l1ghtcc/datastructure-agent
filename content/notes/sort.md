@@ -150,6 +150,8 @@ void BinaryInsertionSort(SortRecord a[], int n) {
 
 不是把相邻 gap 个记录作为一组。例如 n=8、gap=3：组为 `[0,3,6]`、`[1,4,7]`、`[2,5]`。
 
+**在工作台运行这段代码**：[希尔排序](#workbench?algorithm=shell-sort)——按增量分组做插入排序，增量缩到 1 收尾；组内是隔 gap 取，不是相邻取。
+
 ```cpp
 // 本版增量 n/2、n/4、...、1，全部整数下取整。
 void ShellSort(SortRecord a[], int n) {
@@ -197,6 +199,8 @@ gap=1 后： [1,2,3,4,5,6,7,8]
 
 本版每趟从左到右，相邻逆序就交换；第一趟最大记录到末尾，第 t 趟后最后 t 个位置固定。相等不交换，稳定。
 
+**在工作台运行这段代码**：[冒泡排序](#workbench?algorithm=bubble-sort)——相邻逆序就交换，一趟把最大记录送到末尾；相等不交换所以稳定。
+
 ```cpp
 void BubbleSort(SortRecord a[], int n) {
     for (int end = n - 1; end > 0; --end) {
@@ -235,6 +239,8 @@ void BubbleSort(SortRecord a[], int n) {
 快速排序选择枢轴 pivot，划分成不大于 pivot 与不小于 pivot 的两侧，再递归处理左右；两侧内部并不因此有序。
 
 本版采用首记录枢轴与挖坑法，左右扫描方向与等号配合，最终 pivot 放在 low==high 处。这一位置已是该枢轴在完整非递减排列中的一个合法位置。
+
+**在工作台运行这段代码**：[挖坑法划分](#workbench?algorithm=quick-sort)——首记录当枢轴，左右交替填坑，最后枢轴落在 low==high 处。
 
 ```cpp
 int PartitionHole(SortRecord a[], int low, int high) {
@@ -287,6 +293,8 @@ void QuickSort(SortRecord a[], int n) {
 
 只递归较短一侧，把较长一侧放进循环，可将**最坏递归栈**限制为 O(log n)；划分仍可能不均，时间最坏仍 O(n²)。
 
+**在工作台运行这段代码**：[只递归短区间](#workbench?algorithm=quick-sort)——短的一侧递归、长的一侧循环，最坏递归栈 O(log n)（时间最坏仍是 O(n²)）。
+
 ```cpp
 void QuickSortShortFirst(SortRecord a[], int low, int high) {
     while (low < high) {
@@ -331,6 +339,8 @@ void QuickSortThreeWay(SortRecord a[], int low, int high) {
 
 第 i 趟从 `a[i..n-1]` 找最小记录，与 a[i] 交换；第 i 趟后前 i+1 个位置固定。与插入的“前缀暂有序、记录仍可能后移”不同，这些前缀位置已是最终位置。
 
+**在工作台运行这段代码**：[简单选择排序](#workbench?algorithm=selection-sort)——每趟从无序后缀里挑最小，与队首交换；前缀是最终位置。
+
 ```cpp
 void SelectionSort(SortRecord a[], int n) {
     for (int i = 0; i < n - 1; ++i) {
@@ -362,6 +372,8 @@ void SelectionSort(SortRecord a[], int n) {
 **升序原地堆排序建大根堆。**每次把最大堆顶交换到当前有效堆的末尾，缩小堆，再下滤；已放末尾的大值不得重新参与调整。小根堆不断弹出可得到升序输出序列，但在同一数组中“交换堆顶到末尾”会得到降序。
 
 #### 下滤、上滤与线性建堆函数
+
+**在工作台运行这段代码**：[下滤与线性建堆](#workbench?algorithm=heap-sort)——自底向上对每个非叶结点下滤，建堆是 O(n)。
 
 ```cpp
 // [0,n) 中除 root 可能不足外，其左右子树都已是大根堆。
@@ -409,6 +421,8 @@ void HeapSort(SortRecord a[], int n) {
 #### 堆建立、插入、删除与修改数据
 
 以下操作针对**正在维护的大根堆**，n 是有效堆长度；完成 `HeapSort` 后数组已非递减，通常不再是大根堆，若继续堆操作应先重建。
+
+**在工作台运行这段代码**：[大根堆的插入、删除与改值](#workbench?algorithm=binary-heap)——插入上滤、删堆顶要先把末尾搬上去再下滤。
 
 ```cpp
 bool MaxHeapPeek(const SortRecord a[], int n, SortRecord *out) {
@@ -498,6 +512,8 @@ $$\sum_{h\ge0}O\left(\frac{n}{2^{h+1}}h\right)=O(n)$$
 
 归并把两个已经有序的段合成一个有序段。各维护首个未取位置，每次取较小 key；若相等优先取**来自原序列左段**的记录，才能保留跨段的同 key 相对次序。
 
+**在工作台运行这段代码**：[两路归并](#workbench?algorithm=merge-sort)——两边各取首个未用记录，相等时优先取左段才稳定。
+
 ```cpp
 // a[low..mid] 与 a[mid+1..high] 已非递减；temp 与 a 不重叠，容量至少 n。
 void MergeRanges(SortRecord a[], SortRecord temp[], int low, int mid, int high) {
@@ -552,6 +568,8 @@ bool MergeSort(SortRecord a[], int n) {
 
 #### 自底向上的归并函数
 
+**在工作台运行这段代码**：[自底向上的归并](#workbench?algorithm=merge-sort)——段长从 1 开始翻倍，不用递归；工作台演示的是同一套两两归并。
+
 ```cpp
 bool MergeSortBottomUp(SortRecord a[], int n) {
     if (n < 0 || (n > 0 && a == NULL)) { return false; }
@@ -595,6 +613,8 @@ LSD 每位必须稳定。按桶号顺序收集，桶内按进入顺序保存（�
 #### 十进制LSD函数与溢出边界
 
 下面 key 必须非负，自动按最大 key 确定十进制位数；value 随记录移动。temp 大小 n，计数桶 10。
+
+**在工作台运行这段代码**：[十进制 LSD 基数排序](#workbench?algorithm=plus:e/radix-sort)——按个位、十位……逐位稳定收集，低位先排好。
 
 ```cpp
 bool RadixSortLSD(SortRecord a[], int n) {
@@ -653,6 +673,8 @@ bool RadixSortLSD(SortRecord a[], int n) {
 #### 支持负关键字的稳定计数函数
 
 本版范围由调用者给出，最多一百万个计数桶，防止复习例子中用极宽范围申请巨大空间。返回 false 包括输入范围不合法、记录越界或分配失败；验证与申请都在写回前，原数组不变。
+
+**在工作台运行这段代码**：[支持负关键字的稳定计数排序](#workbench?algorithm=plus:e/counting-sort)——先把最小值平移到 0，再前缀和定位，倒序回填才稳定。
 
 ```cpp
 enum { MAX_COUNT_RANGE = 1000000 };
@@ -778,6 +800,8 @@ R 很大而 n 小时内存与清桶成本高，例如十条记录分布于十亿
 
 间接排序先排索引，避免频繁搬移大记录。下面以稳定插入排序索引为例，只改变 index，不改变原 a；后续可按 index 顺序读取。复杂度仍是插入的 O(n²)，这里只展示减少搬移的思路。
 
+**在工作台运行这段代码**：[间接排序与排序后的查重](#workbench?algorithm=custom-array&sample=ch8-index-dedup)——只排下标数组，原数组不动；排好后相同键相邻，扫一遍就能查重（主界面没有这一项，用样例跑）。
+
 ```cpp
 void StableIndexSort(const SortRecord a[], int index[], int n) {
     for (int i = 0; i < n; ++i) { index[i] = i; }
@@ -814,6 +838,8 @@ UniqueSorted 的“第一条”是排序结果中的第一条；若想保留**�
 - 选择操作找到排名位置后，左右两侧不一定有序；重复 key 按记录个数计排名。
 
 以下使用零基 rank；rank=0 为最小，rank=n−1 为最大。函数会修改原数组，失败返回 false。
+
+**在工作台运行这段代码**：[第 k 小（快速选择）](#workbench?algorithm=custom-array&sample=ch8-quickselect)——划分一次只往一边收缩，平均 O(n) 就能拿到第 k 小，不用整段排序。
 
 ```cpp
 bool QuickSelect(SortRecord a[], int n, int rank, SortRecord *out) {
@@ -952,6 +978,8 @@ k=2^h 时一条更新路径 h=log₂k 次比赛；任意 k 可以补到 2 的幂
 
 相等 key 时选较小路号，保证不同输入段的固定优先级；同段内部按读入次序输出。若各段对应原序列连续区间、路号按区间先后排列，可保留跨段的稳定性；任意重新分组时，应附原编号来保证全局稳定。
 
+**在工作台运行这段代码**：[败者树与多路平衡归并](#workbench?algorithm=loser-tree)——内部结点记"败者"，冠军留在根外，重放只需沿一条路径向上。
+
 ```cpp
 enum { MAX_MERGE_WAYS = 32 };
 
@@ -1024,6 +1052,8 @@ Build 中暂用 winnerAt 从底向上产生败者数组，建成后不再保留�
 以下让每个 FILE 流表示一个已非递减的归并段，输出流写最终记录。调用者提前打开互不重叠的输入流与输出流（输入 `rb`、输出 `wb`），函数不打开、不关闭、不删除文件。
 
 这是最小的文件归并实现，C 的 FILE 层可提供缓冲；真正按磁盘块优化时，还需为每路配置明确的块缓冲。**一条 fread 不等于一次磁盘块读取。**结构体直接二进制写入仅用于相同程序环境，不作为跨平台文件交换格式。
+
+**在工作台运行这段代码**：[二进制记录与多文件归并](#workbench?algorithm=multiway-merge)——相等 key 时选较小路号，保留跨段次序；一条 fread 不等于一次磁盘块读。
 
 ```cpp
 // present=false 表示正常到达末尾；半条记录或 I/O 错误返回 false。
@@ -1115,6 +1145,8 @@ w=3，输入 `[4,1,7,0,5,2,8,3,6]`。表中候选与冻结列表为了说明而�
 下面是**数组演示函数**：输入 a 已在内存，out 按段先后保存输出，runOf 标出每条输出所属段；可用来手算冻结与段边界。它不是把整个外部文件读入内存的方案。真正外部实现把读 a 的步骤换成输入缓冲取记录，把写 out 的步骤换成当前段的输出缓冲；核心堆仍只保留 w 条记录。
 
 out、runOf 容量至少 n，不能与 a 重叠。段号从 0 开始，order 为输入原下标，用于同段同 key 的稳定次序。
+
+**在工作台运行这段代码**：[置换-选择生成初始段](#workbench?algorithm=replacement-selection)——带段号的小根堆：堆顶还能输出就继续，否则冻结到下一段。
 
 ```cpp
 typedef struct {
@@ -1266,6 +1298,8 @@ WPL=5+16+36=57
 下面最多 128 个真实段、2～32 路，权使用非负 long long。每次扫描当前未合并根，选 k 个最小者；用 parent 标记已纳入新结点，并保存 child，能还原树形与每次归并。
 
 这是便于复习的 O(r²) 选小版本；使用最小堆可改善为 O(r log r) 的数量级。本函数构造计划和 WPL，不读写实际归并文件。
+
+**在工作台运行这段代码**：[最佳归并树](#workbench?algorithm=optimal-merge-tree)——段长当权值做 k 路 Huffman，不足 k 路时补长度为 0 的虚段。
 
 ```cpp
 enum {

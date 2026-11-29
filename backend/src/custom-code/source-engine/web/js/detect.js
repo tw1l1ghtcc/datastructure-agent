@@ -45,8 +45,12 @@
     { id: 'stackSTL', zh: '栈（STL stack）', logical: 'linear', templateId: 'sqstack',
       re: /\bstack\s*<\s*[^>]+>\s+(\w+)/, conf: 0.9, why: 'STL stack 对象' },
     { id: 'sqstackArr', zh: '顺序栈（数组 + top）', logical: 'linear', templateId: 'sqstack',
-      re: /\b(?:int|char|ElemType)\s+(\w+)\s*\[\s*\w+\s*\]\s*;[\s\S]{0,200}?\b(?:top|tp)\b/, conf: 0.7,
-      why: '数组 + top 指针的组合通常是顺序栈' },
+      /* 判据必须是**这个数组自己**被 top 当下标用（`s[top] = x` / `s[top - 1]`）：
+         早先只要"声明了数组、附近又出现了 top"就算，于是 `int infix[5]; … int top = 0;`
+         里最先声明的 infix 被认成顺序栈（中缀转后缀那次核对就是这么错标的）。
+         `\1` 回指上面的数组名；窗口放宽到 4000 字符以容下中间的函数体。 */
+      re: /\b(?:int|char|ElemType)\s+(\w+)\s*\[\s*\w+\s*\]\s*;[\s\S]{0,4000}?\b\1\s*\[\s*(?:top|tp)\b/, conf: 0.7,
+      why: '这个数组被 top 当下标用（数组 + top 指针的组合通常是顺序栈）' },
     { id: 'linkList', zh: '单链表（next 指针）', logical: 'linear', templateId: 'proto-list', tagGroup: 1,
       re: /\bstruct\s+(\w+)\s*\{[^}]*\*\s*(?:next|link|succ)\s*;/, conf: 0.9, why: '结构体内含自指针 next' },
     { id: 'dlist', zh: '双向链表（prev + next）', logical: 'linear', templateId: 'proto-dlist', tagGroup: 1,

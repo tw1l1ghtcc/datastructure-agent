@@ -20,6 +20,7 @@ import { ITEMS } from '../../../../vendor/plus/vendor/catalog/index.js';
 import { toStepV1, COVERED_BY_EXISTING_PROTOTYPE } from '../../../../vendor/plus/app/step-adapter.js';
 import { asFrameBuilder } from '../../../../vendor/plus/app/host-frame.js';
 import { createStage as createSvgStage } from '../../../../vendor/plus/app/svg-stage.js';
+import { createFlowOverlay } from '../../custom-code/flow-overlay.js';
 
 export const PLUS_PREFIX = 'plus:';
 const ARRAY_ALGORITHM = 'binary-search';        // 让本项目的数组可视化链路生效（arraySearch 只认这三个 id）
@@ -178,22 +179,58 @@ export function createPlusView(host, run, { explainContainer = null } = {}) {
   wrap.className = 'plus-viz';
   host.replaceChildren(wrap);
   const stage = createSvgStage(wrap);
+  /* 跨结构搬移的虚线箭头（`post[pn] = ops[top - 1]`）：卡片是各画各的，
+     箭头只能画在包着所有卡片的这层上（见 features/custom-code/flow-overlay.js）。 */
+  const flowOverlay = createFlowOverlay(wrap);
   let current = null;
   let index = -1;
   const raw = run.rawSteps || [];
+  function syncFlows(traceStep) {
+    const layers = (traceStep && traceStep.layers) || [];
+    const idOf = (title) => {
+      const hit = layers.find((layer) => String(layer.title) === String(title));
+      return hit ? hit.id : null;
+    };
+    /* 同一条流向会挂在两端两个层上，去个重 */
+    const seen = new Set();
+    const flows = [];
+    for (const layer of layers) {
+      for (const flow of layer.roles?.flows || []) {
+        const key = `${flow.from?.array}[${flow.from?.index}]>${flow.to?.array}[${flow.to?.index}]`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        flows.push(flow);
+      }
+    }
+    if (!flows.length) { flowOverlay.clear(); return; }
+    /* 图元的 key 是 `cell-3`（Shape=1 的点图元叫 `pt-3`），不是 nodes 里的 `cell:3`；
+       拿不到具体格子就退到整张卡，箭头照样指出"哪个结构 → 哪个结构"。 */
+    const cellOf = (layerId, index) => (layerId
+      ? stage.primElement(layerId, 'cell-' + index) || stage.primElement(layerId, 'pt-' + index)
+      : null);
+    flowOverlay.update(flows, (flow) => {
+      const fromId = idOf(flow.from?.array);
+      const toId = idOf(flow.to?.array);
+      return {
+        from: cellOf(fromId, flow.from.index) || (fromId && stage.cardElement(fromId)),
+        to: cellOf(toId, flow.to.index) || (toId && stage.cardElement(toId)),
+      };
+    });
+  }
   function showStep(step, meta = {}) {
     const i = (meta && typeof meta.stepIndex === 'number') ? meta.stepIndex : (step && typeof step.stepIndex === 'number' ? step.stepIndex : index + 1);
     const traceStep = raw[i] || step;
     current = traceStep;
     index = i;
     stage.render((traceStep && traceStep.layers) || [], { animate: true, prevLayers: null });
+    syncFlows(traceStep);
     return traceStep;
   }
   return {
     showStep,
     getStep: () => current,
-    playEnterAnimation: () => { if (current) stage.render(current.layers || [], { animate: true }); },
-    destroy: () => { stage.clear(); wrap.remove(); },
+    playEnterAnimation: () => { if (current) { stage.render(current.layers || [], { animate: true }); syncFlows(current); } },
+    destroy: () => { flowOverlay.destroy(); stage.clear(); wrap.remove(); },
   };
 }
 
@@ -204,10 +241,47 @@ export function plusMenuChapters() {
     if (!byPkg.has(c.pkg)) byPkg.set(c.pkg, []);
     byPkg.get(c.pkg).push([c.id, c.title]);
   }
-  return [...byPkg.entries()]
+  const fromCatalog = [...byPkg.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([pkg, rows]) => ['示例库 · ' + (PKG_NAME[pkg] || pkg), rows]);
+
+  // 同名章节合并：目录里还剩的包（C/D/E/F/G）追加新案例，而不是另开一个同名章节
+  const merged = new Map();
+  for (const [name, rows] of [...MAIN_PIPELINE_CHAPTERS, ...fromCatalog]) {
+    if (!merged.has(name)) merged.set(name, []);
+    merged.get(name).push(...rows);
+  }
+  return [...merged.entries()];
 }
+
+/**
+ * 002：示例库里与主菜单重复的条目已删除，空下来的包改为**直接指向主菜单管线的算法**
+ * （算法在 shared/algorithms、后端出步骤、视图与主菜单一致），
+ * 因此这里列的是真实的主菜单算法 id，不带 plus: 前缀，选中后走的是同一套流程。
+ * 若某个名字与目录里的章节同名，会合并到同一章节里（不出现两个同名章节）。
+ */
+const MAIN_PIPELINE_CHAPTERS = [
+  ['示例库 · 比较排序', [
+    ['cocktail-sort', '鸡尾酒排序'],
+    ['tournament-sort', '树形选择排序（胜者树）'],
+  ]],
+  ['示例库 · 图算法与并查集', [
+    ['bellman-ford', 'Bellman-Ford 最短路径'],
+    ['strongly-connected', '强连通分量（Kosaraju）'],
+  ]],
+  ['示例库 · 多路归并与多路查找树', [
+    ['two-three-tree', '2-3 树'],
+    ['loser-tree', '败者树（多路归并）'],
+  ]],
+  ['示例库 · 二叉树与树的应用', [
+    ['binary-tree-mirror', '二叉树镜像（交换左右子树）'],
+    ['binary-heap', '二叉堆（完全二叉树）'],
+  ]],
+  ['示例库 · 查找与哈希', [
+    ['interpolation-search', '插值查找'],
+    ['fibonacci-search', '斐波那契查找'],
+  ]],
+];
 
 /* ----------------------------------------------------------------------------
  * 样例库（给工作台的「填入示例」用）

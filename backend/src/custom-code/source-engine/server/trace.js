@@ -9,7 +9,7 @@
  *   ['V', line, name, kind, val]  变量值
  *   ['HA', addr, size, line]      堆分配
  *   ['HF', addr, line]            堆释放
- *   ['L', var, idx, key, ptr, more] 链表/树结点
+ *   ['L', var, idx, key, ptr, more, type?] 链表/树结点（type='c' 表示关键字字段是 char）
  *   ['LE', var, count, shape]
  *   ['W', line, name, idx] / ['W', line, name, row, col]  数组写入标记
  *   ['I', line, name, shape, n]      声明记录（是否带初始化器）
@@ -32,7 +32,9 @@ function parseTrace(text) {
         else events.push(['HF', Number(p[2]) || 0, +p[3] || 0]);
         break;
       case 'L':
-        events.push(['L', p[1] || '', +p[2] || 0, p[3] || '', Number(p[4]) || 0, +p[5] || 0]);
+        /* 第 7 段是关键字字段的类型标记（'c' = char，见 avctrace.h 的 __avc_lc）。
+           早先这里只取前 6 段，'c' 被丢掉 → 二叉树的 'A' 永远画成 65。 */
+        events.push(['L', p[1] || '', +p[2] || 0, p[3] || '', Number(p[4]) || 0, +p[5] || 0, p[6]]);
         break;
       case 'LE': events.push(['LE', p[1] || '', +p[2] || 0, p[3] || 'list']); break;
       /* N / NE / M：统一图模型（PLAN_VIEWPORT §2）

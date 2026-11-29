@@ -15,6 +15,7 @@ import { generateTreeForestConversionSteps } from '../../../shared/algorithms/fi
 import { generateTreeForestTraversalSteps } from '../../../shared/algorithms/final/g/tree-forest-traversal.js';
 import { generateHuffmanCodingSteps } from '../../../shared/algorithms/final/g/huffman-coding.js';
 import { generateBinarySearchTreeReplay, restoreBinarySearchTreeRun } from '../../../shared/algorithms/final/g/binary-search-tree.js';
+import { generateBinaryTreeMirrorSteps } from '../../../shared/algorithms/final/g/binary-tree-mirror.js';
 import { algorithms as cAlgorithms } from '../../../shared/algorithms/final/c/index.js';
 import { validateUnionFindInput } from '../../../frontend/src/features/workbench/union-find-input.js';
 import { generateUnionFindSteps } from '../../../shared/algorithms/final/b/union-find.js';
@@ -26,8 +27,12 @@ import { generatePrimSteps } from '../../../shared/algorithms/final/b/prim.js';
 import { generateKruskalSteps } from '../../../shared/algorithms/final/b/kruskal.js';
 import { generateDijkstraSteps } from '../../../shared/algorithms/final/b/dijkstra.js';
 import { generateFloydSteps } from '../../../shared/algorithms/final/b/floyd.js';
+import { generateBellmanFordSteps } from '../../../shared/algorithms/final/b/bellman-ford.js';
+import { generateStronglyConnectedSteps } from '../../../shared/algorithms/final/b/strongly-connected.js';
 import { generateTopoSteps } from '../../../shared/algorithms/final/b/topological-sort.js';
 import { arraySearchMaxElements } from '../../../frontend/src/features/workbench/array-search.js';
+import { generateInterpolationSearchSteps } from '../../../shared/algorithms/final/d/interpolation-search.js';
+import { generateFibonacciSearchSteps } from '../../../shared/algorithms/final/d/fibonacci-search.js';
 import { generateLinearSearchSteps } from '../../../shared/algorithms/final/d/linear-search.js';
 import { generateBlockSearchSteps } from '../../../shared/algorithms/final/d/block-search.js';
 import { generateBfsSteps } from '../../../shared/algorithms/final/b/bfs.js';
@@ -42,6 +47,8 @@ import { generateMergeSortSteps } from '../../../shared/algorithms/final/a/merge
 import { generateBinaryInsertionSortSteps } from '../../../shared/algorithms/final/a/binary-insertion-sort.js';
 import { generateShellSortSteps } from '../../../shared/algorithms/final/a/shell-sort.js';
 import { generateHeapSortSteps } from '../../../shared/algorithms/final/a/heap-sort.js';
+import { generateCocktailSortSteps } from '../../../shared/algorithms/final/a/cocktail-sort.js';
+import { generateTournamentSortSteps } from '../../../shared/algorithms/final/a/tournament-sort.js';
 
 export function handleCreateRun(req, res, body) {
   try {
@@ -84,6 +91,7 @@ const gGenerators = {
   'tree-forest-traversal': generateTreeForestTraversalSteps,
   'huffman-coding': generateHuffmanCodingSteps,
   'binary-search-tree': generateBinarySearchTreeReplay,
+  'binary-tree-mirror': generateBinaryTreeMirrorSteps,
 };
 
 function sendRun(res, run) {
@@ -164,6 +172,8 @@ const sortGenerators = {
   'binary-insertion-sort': generateBinaryInsertionSortSteps,
   'shell-sort': generateShellSortSteps,
   'heap-sort': generateHeapSortSteps,
+  'cocktail-sort': generateCocktailSortSteps,
+  'tournament-sort': generateTournamentSortSteps,
 };
 
 export function handleCreateSortRun(res, body, algorithm) {
@@ -175,7 +185,8 @@ export function handleCreateSortRun(res, body, algorithm) {
   }
   
   const generator = sortGenerators[algorithm];
-  if (!generator) return sendError(res, 404, 'ALGORITHM_NOT_FOUND', '未找到该排序算法');
+  // 提示带上 id 与「重启」线索：新增算法后若还在跑旧进程会走到这里（npm start 不带热重载）
+  if (!generator) return sendError(res, 404, 'ALGORITHM_NOT_FOUND', '未找到该排序算法：' + algorithm + '（若刚新增算法，请重启后端服务）');
 
   const run = createRun({ algorithm, ...generator(array) });
   res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -190,6 +201,11 @@ export function handleCreateArraySearchRun(res, body, algorithm) {
       if (!Array.isArray(input?.array)) throw new TypeError('array 必须是数组。');
       if (input.array.length > arraySearchMaxElements) throw new TypeError('数组最多包含 100 个元素。');
       result = generateLinearSearchSteps(input);
+    } else if (algorithm === 'interpolation-search' || algorithm === 'fibonacci-search') {
+      // 002 示例库 D 包新案例：与二分查找同一种输入（有序数组 + 目标值）
+      if (!Array.isArray(input?.array)) throw new TypeError('array 必须是数组。');
+      if (input.array.length > arraySearchMaxElements) throw new TypeError('数组最多包含 ' + arraySearchMaxElements + ' 个元素。');
+      result = algorithm === 'interpolation-search' ? generateInterpolationSearchSteps(input) : generateFibonacciSearchSteps(input);
     } else {
       if (Array.isArray(input?.blocks) && input.blocks.reduce((size, block) => size + (Array.isArray(block) ? block.length : 0), 0) > arraySearchMaxElements) {
         throw new TypeError('所有块合计最多包含 100 个元素。');
@@ -211,7 +227,9 @@ const graphGenerators = {
   kruskal: generateKruskalSteps,
   dijkstra: generateDijkstraSteps,
   floyd: generateFloydSteps,
-  'topological-sort': generateTopoSteps
+  'topological-sort': generateTopoSteps,
+  'bellman-ford': generateBellmanFordSteps,
+  'strongly-connected': generateStronglyConnectedSteps
 };
 
 export function handleCreateGraphRun(res, body, algorithm) {

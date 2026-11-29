@@ -9,3 +9,12 @@
 @media(max-width:760px){#visualization-panel{height:580px}.vizwin{resize:none}.vizwin .win-sub{display:initial}}
 @media(max-width:540px){#visualization-panel{height:560px}.vizwin .win-sub{display:none}.vizwin .win-action{padding:3px 5px}.vizwin .viewport-head{left:12px;right:12px;gap:4px}.vizwin .viewport-head .bl-btn{font-size:9px;padding:3px 5px}.vizwin [data-explain-host]{left:14px;width:calc(100% - 28px);max-height:32%}.vizwin .timeline{padding:10px 8px;gap:12px}.vizwin .tl-btn{width:26px;height:30px}.vizwin .viewport-hint{font-size:9px;left:12px}}
 .vizwin .viewport-legend{position:absolute;bottom:34px;left:14px;right:14px;display:flex;justify-content:center;flex-wrap:wrap;gap:5px 14px;font-size:10px;color:#738096;pointer-events:none}.vizwin .viewport-legend span{white-space:nowrap}.vizwin .viewport-legend b{display:inline-grid;place-items:center;width:17px;height:19px;margin-right:3px;border-radius:4px;font:600 10px/1 system-ui}.vizwin .legend-left{background:#e7f1fd;color:#0b5cad}.vizwin .legend-right{background:#fdf1e0;color:#8a4b00}.vizwin .legend-mid{background:#e6f6ef;color:#0a6b4a}body.is-viz-full .tutor-ball,body.is-viz-full .tutor-window{visibility:hidden}@media(max-width:540px){.vizwin .viewport-legend{gap:4px 8px;font-size:9px}.vizwin .viewport-legend b{width:15px;height:17px}}
+
+/* 可视化视口里不显示滚动条（内容照样能用滚轮/拖动滚，只是不画出条）——用户 2026-11-29 */
+.workspace .visualization-region,.workspace .visualization-region *{scrollbar-width:none;-ms-overflow-style:none}
+.workspace .visualization-region::-webkit-scrollbar,.workspace .visualization-region *::-webkit-scrollbar{width:0;height:0;display:none}
+
+/* 自定义代码的多卡视图（.plus-viz 里一叠 svg 卡片）：尺寸交给**内容**，
+ * 这样"每一步自动取景"量到的才是全部结构的真实高度；否则高度=视口高度，
+ * 取景永远只按宽度算，卡片一多就被挤出视口（用户 2026-11-30）。 */
+.vizwin[data-custom="true"] .plus-viz { height: auto; min-height: 0; overflow: visible; }

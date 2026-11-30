@@ -8,7 +8,7 @@ import { createDStateTable } from './d-state-table.js';
 import { gAlgorithm } from '../workbench/g-algorithms.js';
 import { createStructureView, usesTreeView, structureAdapterFor } from './tree-view.js';
 import { buildGraphPreview } from './bfs-preview.js';
-import { layerOf, structureKindOf, structureKindLabel, frameFromLayer, graphFromLayer, graphStepVariables, createLayerAdapter } from '../custom-code/engine-frame.js';
+import { layerOf, structureKindLabel, primaryViewOfRun, frameFromLayer, graphFromLayer, graphStepVariables, createLayerAdapter } from '../custom-code/engine-frame.js';
 import { dataAlgorithm as cAlgorithm } from '../workbench/data-algorithms.js';
 import { createCStateTable } from './c-state-table.js';
 import { createVisualization } from './index.js';
@@ -108,17 +108,34 @@ export function createVizWindow(host, {
   const sorting = SORT_ALGORITHMS.includes(algorithm);
   const plusId = isPlus(algorithm) ? algorithm : null;
 
-  /** 自定义代码的标题与图例：按本次 run 的真实形态（数组 / 结构）说人话 */
+  /** 自定义代码的标题与图例：按本次 run 的真实形态（数组 / 结构）说人话。
+      主视图判定只有一处（engine-frame.js 的 primaryViewOfRun），标题与画面不会各说各话。 */
   function applyCustomChrome(current) {
-    const structured = Boolean(current && current.structure === 'structure');
-    root.querySelector('.win-sub').textContent = structured ? '自定义代码 · 结构视图' : '自定义代码 · 数组视图';
-    root.querySelector('.vh-sub').textContent = '按实际执行记录播放';
+    const { kind, name } = primaryViewOfRun(current);
+    const structuredLike = kind !== 'array';
+    root.querySelector('.win-sub').textContent = '自定义代码 · ' + name;
+    root.querySelector('.vh-title').textContent = name;
+    root.querySelector('.vh-sub').textContent = structuredLike ? '主视图 · 同步显示同一步的数组/矩阵' : '按实际执行记录播放';
+    root.querySelector('[data-viz-body]').setAttribute('aria-label', structuredLike
+      ? name + '：主视图，同一步的数组、矩阵等辅助结构在下方继续显示；可拖拽平移，按住 Ctrl 滚动缩放，Home 自适应取景'
+      : '数组视口，拖拽平移，按住 Ctrl 滚动缩放，Home自适应取景');
     const legend = root.querySelector('.viewport-legend');
-    legend.hidden = structured;   // 结构族的图例由 treeviz / 图预览自己画，这里不再重复
-    legend.setAttribute('aria-label', structured ? '结构图例' : '数组写入图例');
-    legend.innerHTML = structured
-      ? '<span><b class="legend-right">橙</b> 药丸＝指针变量现在指哪个结点</span>'
-      : '<span><b class="legend-mid">蓝</b> 药丸＝本行游标（i / j …）</span><span><b class="legend-right">橙</b> 本步写入的格子</span>';
+    /* 图（graph 预览）和树（treeviz）都把自己的图例画在结构下方，视口这条就别重复了；
+       数组和链表没有各自的图例，用视口这条说清楚"颜色是什么意思"。 */
+    legend.hidden = kind === 'graph' || kind === 'tree' || (structuredLike && kind !== 'list');
+    if (kind === 'list') {
+      legend.setAttribute('aria-label', '链表图例');
+      legend.innerHTML = '<span><b class="legend-left">药</b>药丸＝指针变量现在指哪个结点</span>'
+        + '<span><b class="legend-hot">红</b>本步正在改的结点</span>'
+        + '<span><b class="legend-left">蓝</b>本步新插入的结点</span>'
+        + '<span><b class="legend-mid">绿</b>已处理完的结点</span>';
+    } else if (structuredLike) {
+      legend.setAttribute('aria-label', '结构图例');
+      legend.innerHTML = '<span><b class="legend-right">橙</b> 药丸＝指针变量现在指哪个结点</span>';
+    } else {
+      legend.setAttribute('aria-label', '数组写入图例');
+      legend.innerHTML = '<span><b class="legend-mid">蓝</b> 药丸＝本行游标（i / j …）</span><span><b class="legend-right">橙</b> 本步写入的格子</span>';
+    }
   }
   const custom = algorithm === 'custom-array';
   const search = arraySearch(algorithm);
@@ -216,14 +233,6 @@ export function createVizWindow(host, {
   /* 自定义代码的图：**游标真的到过**的顶点（累积；"这一步写了这条边"那种合成游标不算，
      否则建图阶段就把整张图染绿了，颜色再没有信息）。 */
   const customVisitedNodes = new Set();
-  /** 自定义代码里"第一个真的画出结构层的步"：前几步常常只有数组层，按第 0 步分流会误判 */
-  const firstStructureLayerOf = (target) => {
-    for (const step of target?.steps ?? []) {
-      const layer = layerOf(step);
-      if (layer) return layer;
-    }
-    return null;
-  };
   let graphExplanation = null;  let currentRun = run;
   let state = { stepIndex: 0, total: 0, playing: false, canPrev: false, canNext: false };
 
@@ -479,15 +488,14 @@ export function createVizWindow(host, {
       scene.append(graphPreview.element);
       graphExplanation = createExplanationPanel();
       explainHost.replaceChildren(graphExplanation.explain);
-    } else if (custom && nextRun.structure === 'structure' && firstStructureLayerOf(nextRun)) {
+    } else if (custom && primaryViewOfRun(nextRun).layer) {
       /* 基本元素统一指向（与主菜单同源）：
          线性（链表）/ 树形 → treeviz；图状 → 项目图预览。都不再走 vendor/plus 的 svg-stage。
          注意：不能只看第 0 步 —— 数组里放树的写法（`@ds tree:`）前面几步还没有树层，
-         只看第 0 步会把整段误分流到 plus 卡片上。 */
-      const customFirstLayer = firstStructureLayerOf(nextRun);
+         只看第 0 步会把整段误分流到 plus 卡片上。判定只有一处：primaryViewOfRun。 */
+      const { kind, layer: customFirstLayer } = primaryViewOfRun(nextRun);
       graphExplanation = createExplanationPanel();
       explainHost.replaceChildren(graphExplanation.explain);
-      const kind = structureKindOf(customFirstLayer);
       if (kind === 'list') {
         /* 链表：用 plus 的矩形链画法（和主界面/示例库同一个渲染器），不再套 treeviz 的圆圈 */
         customList = createCustomListView(scene);

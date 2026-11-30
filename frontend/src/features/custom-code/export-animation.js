@@ -30,14 +30,23 @@ const toScriptJSON = value => JSON.stringify(value).replace(/</g, '\\u003c').rep
 
 /**
  * 步数截断。
- * @returns {{steps: Array, dropped: number, limit: number}}
+ *
+ * 超长运行时**末尾一定留一帧**（PR #81 评审 §2 的"首末帧"）：这种几十上百步的程序，
+ * 最要紧的核对点就是"最后一步到底对不对"。中间省略的步数在这里如实报告，
+ * 由调用方写进提示语和导出物本身，绝不静默丢步。
+ * @returns {{steps: Array, dropped: number, limit: number, gap: {atIndex:number, skipped:number}|null}}
  */
 export function limitExportSteps(steps, max = MAX_EXPORT_STEPS) {
   const list = Array.isArray(steps) ? steps : [];
   const requested = Number(max);
   /* 上限至少留 1 步：宁愿导出一帧，也不要生成一个空动画文件 */
   const limit = Math.max(1, Number.isFinite(requested) ? Math.floor(requested) : MAX_EXPORT_STEPS);
-  return { steps: list.slice(0, limit), dropped: Math.max(0, list.length - limit), limit };
+  if (list.length <= limit) return { steps: list.slice(0, limit), limit, dropped: 0, gap: null };
+  const dropped = list.length - limit;
+  /* limit===1 时只留第一步（否则"首"就没了） */
+  const head = limit === 1 ? [list[0]] : list.slice(0, limit - 1);
+  const kept = limit === 1 ? head : [...head, list[list.length - 1]];
+  return { steps: kept, limit, dropped, gap: limit === 1 ? null : { atIndex: head.length, skipped: dropped } };
 }
 
 /**
@@ -54,6 +63,28 @@ export function frameTextOf({ explainCaption = '', explainStatus = '', step = nu
   const caption = String(explainCaption ?? '').trim() || String(step?.description ?? '').trim();
   const status = String(explainStatus ?? '').trim() || (step?.done ? '运行结束' : '');
   return { caption, status };
+}
+
+/**
+ * 逐帧抓取页面真实画面：`draw` 把视图切到这一步，`read` 读回这一帧（说明文字 + DOM）。
+ *
+ * **无论成功还是失败，`restore` 都会被调用**（PR #81 评审 §2：导出完成或失败后恢复用户原来的
+ * 播放位置）。抓帧是"借"视图一格一格重画，只要有一帧渲染抛错，以前的写法就跑不到恢复语句，
+ * 用户点一次导出就被丢到别的步骤上，还得自己找回原处。
+ * @returns {Array} 帧数组（下标即文件里的帧序号）
+ */
+export function captureFrames({ steps = [], draw, read, restore } = {}) {
+  const frames = [];
+  try {
+    const list = Array.isArray(steps) ? steps : [];
+    for (let index = 0; index < list.length; index += 1) {
+      draw(list[index], index);
+      frames.push({ index, ...read(list[index], index) });
+    }
+  } finally {
+    if (typeof restore === 'function') restore();
+  }
+  return frames;
 }
 
 /** 导出文件名：`custom-animation-20261125-1930-c-bracket.html`（只留安全字符） */export function exportFileName({ title = '', language = '', at = new Date() } = {}) {
@@ -82,6 +113,8 @@ const metaChips = (meta) => [
   ['插桩', meta.degradedMode ?? 'full'],
   ['结构', meta.structure ?? '—'],
   ['步数', meta.steps ?? 0],
+  /* 只有被截断时才出现：告诉离线读者这个文件里到底有哪几步（PR #81 评审 §2） */
+  ['实际保留', meta.range ?? ''],
   ['导出时间', meta.exportedAt ?? ''],
 ].filter(([, value]) => value !== '' && value !== null && value !== undefined)
   .map(([key, value]) => `<span class="xs-chip"><b>${escapeHTML(key)}</b>${escapeHTML(value)}</span>`)

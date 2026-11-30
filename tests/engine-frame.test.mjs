@@ -1,8 +1,8 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildLayerRun } from '../backend/src/custom-code/engine-layers.js';
 import {
-  createLayerAdapter, frameFromLayer, graphFromLayer, graphStepVariables, layerOf, structureKindLabel, structureKindOf,
+  createLayerAdapter, frameFromLayer, graphFromLayer, graphStepVariables, layerOf, primaryViewOfRun, structureKindLabel, structureKindOf,
 } from '../frontend/src/features/custom-code/engine-frame.js';
 
 // 自定义代码的"基本元素"必须指向项目自己的视图（001 标准）：
@@ -64,6 +64,32 @@ test('基本元素判定：样式 3/9/10 各自落到 list/tree/graph，其余�
   // style 10 也可能是"多路树"（Trie / B 树），靠 props.layout 区分
   assert.equal(structureKindOf({ style: 10, props: { layout: 'tree' } }), 'tree');
   assert.equal(structureKindOf({ style: 10, props: {} }), 'graph');
+});
+
+test('主视图判定：图/链/树各报自己的名字，纯数组仍是数组视图（PR #81 §1 的视口标题）', () => {
+  /* run.structure 由 engine-program 组装时写入（纯数组 → 'array'，其余 → 'structure'），
+     这里按同样的形状包一层，避免自造与真实 run 不同的对象。 */
+  const asStructureRun = (trace) => ({ structure: 'structure', ...runOf(trace) });
+  const asArrayRun = (steps) => ({ structure: 'array', steps });
+
+  // 有向图 DFS：视口标题必须是「图视图」，不能还写着「数组视图」
+  const graphRun = asStructureRun(graphTrace());
+  assert.deepEqual({ kind: primaryViewOfRun(graphRun).kind, name: primaryViewOfRun(graphRun).name }, { kind: 'graph', name: '图视图' });
+  assert.equal(primaryViewOfRun(asStructureRun(listTrace())).name, '结构视图');
+  assert.equal(primaryViewOfRun(asStructureRun(treeTrace())).name, '结构视图');
+
+  // 纯数组程序（没有结构层）：仍然是数组视图，标题/图例不该假装有结构
+  assert.deepEqual(primaryViewOfRun(asArrayRun([{ layers: [{ style: 1, data: { values: [1, 2] } }] }])),
+    { kind: 'array', name: '数组视图', layer: null });
+  assert.equal(primaryViewOfRun(null).name, '数组视图');
+
+  // 结构层只出现在第 3 步：不能因为第 0 步是数组就判成数组视图
+  const late = {
+    structure: 'structure',
+    steps: [{ layers: [{ style: 1, data: { values: [0, 0] } }] }, { layers: [{ style: 1, data: { values: [1, 0] } }] }, ...graphRun.steps],
+  };
+  assert.equal(primaryViewOfRun(late).name, '图视图');
+  assert.equal(primaryViewOfRun(late).layer?.style, 10);
 });
 
 test('layerOf：一步里有多个层时按 树 > 链表 > 图 取主结构层', () => {

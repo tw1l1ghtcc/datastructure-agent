@@ -62,7 +62,9 @@ export function validateGraphInput(input, algoName, isWeighted) {
   if (algoName === '拓扑排序') {
     if (directed === false) throw new Error(`【${algoName}】只接受有向图 (directed=true)。`);
   }
-  if (['BFS', 'DFS', 'Prim', 'Dijkstra'].includes(algoName)) {
+  // Bellman-Ford 同样必须给合法起点：缺省会从 undefined 出发，图视图画不出任何绿点，
+  // 还会静默地只留下"全部 ∞"的结果（PR #81 评审 §4）。与 Dijkstra 同一套检查。
+  if (['BFS', 'DFS', 'Prim', 'Dijkstra', 'Bellman-Ford'].includes(algoName)) {
     if (typeof start !== 'string' || !nodeMap.has(start)) throw new Error(`【${algoName}】起点 start 必须存在且包含在顶点列表中。`);
   }
 

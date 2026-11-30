@@ -621,6 +621,37 @@ int main(void)
     return 0;
 }`,
   },
+  {
+    /* PR #81 评审 §1 的实拍场景：**同一步**要同时看到有向图 + 顶点名数组 + 邻接矩阵，
+       而且视口标题必须按主视图报「图视图」（原来是恒定的「数组视图」）。
+       这条案例只声明客观事实：三步数据结构真的折叠出来了、且被判成图状主视图。 */
+    id: 'graph-matrix-vex',
+    title: '图 · 邻接矩阵 + 顶点名数组（同一步三张卡）',
+    lang: 'c',
+    expect: { stdout: '4 A', kinds: ['graph', 'matrix', 'array'], minSteps: 4 },
+    code: `#include <stdio.h>
+int main(void)
+{
+    char vex[4] = {'A', 'B', 'C', 'D'};
+    int g[4][4];
+    int i, j, cnt = 0;
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 4; j++) {
+            g[i][j] = 0;
+        }
+    }
+    g[0][1] = 1; g[1][2] = 1; g[2][3] = 1; g[3][0] = 1;
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 4; j++) {
+            if (g[i][j] != 0) {
+                cnt = cnt + 1;
+            }
+        }
+    }
+    printf("%d %c\\n", cnt, vex[0]);
+    return 0;
+}`,
+  },
 ];
 
 const kindOf = (layer) => {

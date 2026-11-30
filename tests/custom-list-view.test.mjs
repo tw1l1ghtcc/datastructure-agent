@@ -83,7 +83,9 @@ test('一步里多个指针多条链：结点多的优先，最多 4 张卡，�
 test('window.js：链表走 custom-list-view，树仍走结构视图（区分树与链表）', async () => {
   const src = (await readFile(ROOT + 'frontend/src/features/visualization/window.js', 'utf8')).replace(/\r\n/g, '\n');
   assert.ok(/import \{ createCustomListView \} from '\.\/custom-list-view\.js'/.test(src), '要引入链表视图');
-  const branch = /const kind = structureKindOf\(customFirstLayer\);\n([\s\S]{0,400})/.exec(src)?.[1] ?? '';
+  /* 分流锚点：主视图判定只有一处（engine-frame.js 的 primaryViewOfRun），
+     window.js 拿到 kind 之后按它分派 —— 标题与画面用的是同一个判定。 */
+  const branch = /const \{ kind, layer: customFirstLayer \} = primaryViewOfRun\(nextRun\);\n([\s\S]{0,400})/.exec(src)?.[1] ?? '';
   assert.ok(/if \(kind === 'list'\) \{[\s\S]{0,200}?customList = createCustomListView\(scene\);/.test(branch), 'style 3 → 链表视图：' + branch.slice(0, 200));
   assert.ok(/\} else if \(kind === 'graph'\)/.test(branch), '图仍然走图预览');
   assert.ok(/\} else \{\n\s+structureView = createStructureView/.test(src), '树仍然走 treeviz 结构视图');

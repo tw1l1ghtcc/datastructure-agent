@@ -65,6 +65,25 @@ export function structureKindOf(layer) {
   return null;
 }
 
+/**
+ * 一次自定义运行的**主视图**：视口标题、无障碍标签、图例都按它来（PR #81 评审 §1）。
+ *
+ * 为什么不能看第 0 步：数组里放树/链的写法（`@ds tree:`）前面几步只有数组层，
+ * 按第 0 步判会整段误分流到"数组视图"。这里挑**第一个真的画出结构层的步**，
+ * 与 window.js 的分支用同一个判定，标题就不会和画面打架。
+ * @returns {{kind: 'array'|'tree'|'list'|'graph'|'structure', name: string, layer: object|null}}
+ */
+export function primaryViewOfRun(run) {
+  if (!run || run.structure !== 'structure') return { kind: 'array', name: '数组视图', layer: null };
+  let layer = null;
+  for (const step of run.steps ?? []) {
+    layer = layerOf(step);
+    if (layer) break;
+  }
+  const kind = structureKindOf(layer) ?? 'structure';
+  return { kind, name: kind === 'graph' ? '图视图' : '结构视图', layer };
+}
+
 const text = value => (value === null || value === undefined ? undefined : String(value));
 
 function emptyFrame() {

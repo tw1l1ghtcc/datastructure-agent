@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
-  EXPORT_CSS_URLS, MAX_EXPORT_STEPS, buildAnimationHTML, collectExportCss, downloadHTML, exportFileName, frameTextOf, limitExportSteps,
+  EXPORT_CSS_URLS, MAX_EXPORT_STEPS, buildAnimationHTML, captureFrames, collectExportCss, downloadHTML, exportFileName, frameTextOf, limitExportSteps,
 } from '../frontend/src/features/custom-code/export-animation.js';
 
 /**
@@ -86,16 +86,54 @@ test('注入安全：帧里的脚本/标签字符不能把导出页拆开', () =
   assert.doesNotMatch(titled, /<title><\/title><script>/);
 });
 
-test('步数上限：超过上限截断并如实报告', () => {
+test('步数上限：超过上限截断并如实报告，且末尾留真正的末步', () => {
   assert.equal(MAX_EXPORT_STEPS, 400);
   const many = Array.from({ length: 523 }, (_, index) => frame({ index }));
   const capped = limitExportSteps(many);
   assert.equal(capped.steps.length, 400);
   assert.equal(capped.dropped, 123);
+  /* 首段连续 + 末帧是真正的最后一步（超长运行最要紧的核对点就是"最后对不对"） */
+  assert.equal(capped.steps[0].index, 0);
+  assert.equal(capped.steps[398].index, 398);
+  assert.equal(capped.steps.at(-1).index, 522);
+  assert.deepEqual(capped.gap, { atIndex: 399, skipped: 123 });
   const small = limitExportSteps([frame()]);
   assert.equal(small.dropped, 0);
+  assert.equal(small.gap, null);
   assert.equal(limitExportSteps(null).steps.length, 0);
   assert.equal(limitExportSteps(many, 0).steps.length, 1, '上限至少留 1 步，不能生成空动画');
+});
+
+test('抓帧：中途渲染失败也要把用户原来的播放位置恢复（PR #81 §2）', () => {
+  const drawn = [];
+  const restored = [];
+  const steps = [{ lineId: '3' }, { lineId: '4' }, { lineId: '5' }];
+  const read = (step) => ({ line: Number(step.lineId), caption: '第 ' + step.lineId + ' 行', status: '', html: '<i></i>' });
+
+  /* 正常路径：每帧都画一遍，末尾恢复一次，恢复在抓完之后 */
+  const frames = captureFrames({
+    steps,
+    draw: (step, index) => drawn.push(index),
+    read,
+    restore: () => restored.push('restore'),
+  });
+  assert.deepEqual(drawn, [0, 1, 2]);
+  assert.deepEqual(frames.map((f) => f.line), [3, 4, 5]);
+  assert.deepEqual(restored, ['restore']);
+
+  /* 失败路径：第 2 步渲染抛错，恢复仍然必须发生，而且错误照旧抛上去让用户看到 */
+  const restoredAfterThrow = [];
+  assert.throws(() => captureFrames({
+    steps,
+    draw: (step, index) => { if (index === 1) throw new Error('渲染炸了'); },
+    read,
+    restore: () => restoredAfterThrow.push('restore'),
+  }), /渲染炸了/);
+  assert.deepEqual(restoredAfterThrow, ['restore'], '导出失败后也必须恢复播放位置');
+
+  /* 没有 restore（例如页面上还没有播放器）也不能崩 */
+  assert.equal(captureFrames({ steps, draw: () => {}, read }).length, 3);
+  assert.deepEqual(captureFrames({ steps: null, draw: () => {}, read }).length, 0);
 });
 
 test('文件名：安全字符 + 语言 + 时间戳', () => {

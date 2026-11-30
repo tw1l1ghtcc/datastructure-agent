@@ -1,4 +1,6 @@
 import { validateGraphInput } from './validate-util.js';
+// 定点十进制运算与 Bellman-Ford 共用同一套（PR #81 评审 §4：两处必须给一致的数值答案）
+import { decimalUnits, formatDecimalUnits, maxDecimalPlaces } from './decimal.js';
 
 const SOURCE_VERSION = 'floyd-c-v3';
 const SOURCE_LINES = [
@@ -15,20 +17,8 @@ const SOURCE_LINES = [
   { lineId: 'end', text: '  return true;\n}' }
 ];
 
-function decimalParts(weight) {
-  const [mantissa, exponent = '0'] = String(weight).split('e');
-  const [whole, fraction = ''] = mantissa.split('.');
-  return { units: BigInt(whole + fraction), places: fraction.length - Number(exponent) };
-}
-
 function formatDistance(value, places) {
-  if (value === null) return '∞';
-  if (places === 0) return String(value);
-  const negative = value < 0n;
-  const digits = String(negative ? -value : value).padStart(places + 1, '0');
-  const whole = digits.slice(0, -places);
-  const fraction = digits.slice(-places).replace(/0+$/, '');
-  return (negative ? '-' : '') + whole + (fraction ? '.' + fraction : '');
+  return formatDecimalUnits(value, places);
 }
 
 export function generateFloydSteps(input) {
@@ -38,19 +28,17 @@ export function generateFloydSteps(input) {
   const n = nodes.length;
   const nodeIndex = new Map(nodes.map((node, i) => [node, i]));
   const dist = Array.from({ length: n }, () => Array(n).fill(null));
-  const weights = validEdges.map(({ w }) => decimalParts(w));
-  const places = weights.reduce((max, weight) => Math.max(max, weight.places), 0);
+  const places = maxDecimalPlaces(validEdges.map(({ w }) => w));
   
   for (let i = 0; i < n; i++) dist[i][i] = 0n;
 
   function setEdge(from, to, weight) {
     if (dist[from][to] === null || weight < dist[from][to]) dist[from][to] = weight;
   }
-  validEdges.forEach(({ u, v }, index) => {
+  validEdges.forEach(({ u, v, w }) => {
     const ui = nodeIndex.get(u);
     const vi = nodeIndex.get(v);
-    const { units, places: edgePlaces } = weights[index];
-    const weight = units * 10n ** BigInt(places - edgePlaces);
+    const weight = decimalUnits(w, places);
     setEdge(ui, vi, weight);
     if (!directed) setEdge(vi, ui, weight);
   });

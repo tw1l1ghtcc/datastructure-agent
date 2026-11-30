@@ -23,7 +23,7 @@ import { plusStepVariables } from './features/workbench/step-vars.js';
 import { createDetectPanel } from './features/custom-code/detect-panel.js';
 import { createEngineProgramRun, isProgramSource, looksLikeFullSource, looksLikeCpp } from './features/custom-code/engine-program.js';
 import { CUSTOM_SAMPLES, customSample, loadCustomSample } from './features/custom-code/samples.js';
-import { buildAnimationHTML, collectExportCss, downloadHTML, exportFileName, frameTextOf, limitExportSteps, MAX_EXPORT_STEPS } from './features/custom-code/export-animation.js';
+import { buildAnimationHTML, captureFrames, collectExportCss, downloadHTML, exportFileName, frameTextOf, limitExportSteps, MAX_EXPORT_STEPS } from './features/custom-code/export-animation.js';
 import { createPlayback } from './features/playback/index.js';
 import { createExercises } from './features/exercises/index.js';
 import { createAgentChat } from './features/agent/panel.js';
@@ -379,7 +379,7 @@ async function exportCustomAnimation() {
   button.textContent = '导出中…';
   message('');
   try {
-    const { steps: kept, dropped } = limitExportSteps(run.steps);
+    const { steps: kept, dropped, gap } = limitExportSteps(run.steps);
     const restoreState = playback ? playback.getState() : null;
     /* 「本步解释」在画布外面（图状运行就是这样），抓 innerHTML 抓不到它，
        但"这一步写了哪条边 / 改了哪个顶点的值 / 游标到过谁"全写在那两行里 —— 读文字补进帧 */
@@ -388,19 +388,25 @@ async function exportCustomAnimation() {
       caption: explainNode?.querySelector('.bsviz-caption')?.textContent ?? '',
       status: explainNode?.querySelector('.bsviz-status')?.textContent ?? '',
     });
-    const frames = [];
-    for (let index = 0; index < kept.length; index += 1) {
-      const step = kept[index];
+    const frames = captureFrames({
+      steps: kept,
       /* 用同一套视图重画这一步，再抓它的 DOM —— 导出的帧就是页面上看到的那一帧 */
-      viz.setStep(step, { stepIndex: index });
-      frames.push({
-        index,
-        line: Number(step.lineId) || 0,
-        ...frameTextOf({ ...explainText(), step }),
-        html: scene.innerHTML,
-      });
-    }
-    if (restoreState) render({ ...restoreState, step: run.steps[restoreState.stepIndex] ?? run.steps[0] });
+      draw: (step, index) => viz.setStep(step, { stepIndex: index }),
+      read: (step, index) => {
+        const text = frameTextOf({ ...explainText(), step });
+        /* 截断时末尾那一帧是真正的末步，中间跳过了几步要写在帧上 —— 读者在那一段看不到连续画面，
+           不能让他以为程序真的是从这里接着演的（PR #81 评审 §2）。 */
+        const gapNote = gap && index === gap.atIndex ? `（这里跳到末步：中间 ${gap.skipped - 1} 步没有导出）` : '';
+        return {
+          line: Number(step.lineId) || 0,
+          caption: gapNote ? `${gapNote} ${text.caption}`.trim() : text.caption,
+          status: text.status,
+          html: scene.innerHTML,
+        };
+      },
+      /* 不管抓到第几步失败，都把用户原来的播放位置放回去（PR #81 评审 §2） */
+      restore: () => { if (restoreState) render({ ...restoreState, step: run.steps[restoreState.stepIndex] ?? run.steps[0] }); },
+    });
     const { css, missing } = await collectExportCss();
     const sourceLines = displaySourceLines(run);
     const html = buildAnimationHTML({
@@ -413,12 +419,14 @@ async function exportCustomAnimation() {
         degradedMode: run.degradedMode ?? 'full',
         structure: run.structure,
         style: run.style,
+        /* 截断时把"文件里到底有哪几步"写进导出物本身，别让读者以为整段都在（PR #81 评审 §2） */
+        range: gap ? `第 1–${gap.atIndex} 步 + 末步第 ${run.steps.length} 步（共 ${run.steps.length} 步）` : '',
         exportedAt: new Date().toLocaleString('zh-CN'),
       },
     });
     const file = downloadHTML(exportFileName({ title: $('custom-sample').value || 'custom', language: $('code-language').value }), html);
     message(`已导出 ${frames.length} 步动画（${file.filename}，约 ${Math.max(1, Math.round((file.size || html.length) / 1024))} KB）`
-      + (dropped ? `；超过 ${MAX_EXPORT_STEPS} 步的部分已截断（丢 ${dropped} 步）` : '')
+      + (dropped ? `；超过导出上限 ${MAX_EXPORT_STEPS} 步，本次保留第 1–${gap ? gap.atIndex : frames.length} 步和末步（第 ${run.steps.length} 步），中间 ${gap ? gap.skipped - 1 : dropped} 步没有写进文件` : '')
       + `。双击打开就能逐帧对照源码与结构${missing.length ? '（有 ' + missing.length + ' 个样式没抓到，画面可能略有差异）' : ''}。`);
   } catch (error) {
     message('导出失败：' + error.message, true);
@@ -490,6 +498,9 @@ function configureAlgorithm() {
   $('target-field').hidden = sorting || custom || Boolean(graph) || uf || Boolean(c || g);
   $('custom-code-fields').hidden = !custom;
   $('export-animation').hidden = !custom;
+  /* 导出入口摆在"运行结果"旁边（PR #81 评审 §2）：只在自定义代码的运行结果区出现，
+     没跑出自定义代码时就整条工具栏收起，不占位。 */
+  $('viz-run-tools').hidden = !custom;
   $('run-form').classList.toggle('sorting-input', sorting || custom);
   $('input-help').textContent = custom ? '本机 Windows 编译运行。最多 24 个 32 位整数，逗号分隔；留空为空数组。'
     : sorting ? '最多 24 个安全整数，逗号分隔；留空为空数组。允许负数和重复值。' : search?.help ?? binaryHelp;

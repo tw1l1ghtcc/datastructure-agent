@@ -18,3 +18,15 @@
  * 这样"每一步自动取景"量到的才是全部结构的真实高度；否则高度=视口高度，
  * 取景永远只按宽度算，卡片一多就被挤出视口（用户 2026-11-30）。 */
 .vizwin[data-custom="true"] .plus-viz { height: auto; min-height: 0; overflow: visible; }
+
+/* 视口图例的第四种色板：本步正在改的结点（plus 的 f1 状态就是这抹粉红）。
+ * 自定义代码跑链表时，视口图例按主视图换成「指针药丸 / 本步修改 / 新插入 / 已处理」（PR #81 §1）。 */
+.vizwin .viewport-legend .legend-hot{background:#fdeaea;color:#8f2020}
+
+/* 运行结果旁的工具条（PR #81 评审 §2：导出入口要挨着运行结果，而不是挤在输入表单里） */
+.viz-run-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.viz-run-tools[hidden]{display:none}
+.viz-run-tools-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#79869e)}
+.viz-run-tools button{font-size:12px;height:32px;padding:0 14px}
+.viz-run-tools-hint{font-size:11px;color:var(--muted,#79869e)}
+@media (prefers-reduced-motion: no-preference){.viz-run-tools{transition:opacity 160ms ease}}

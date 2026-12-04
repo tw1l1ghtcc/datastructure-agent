@@ -76,3 +76,32 @@ test('prompt carries page code and history without knowledge restrictions; empty
  assert.ok(!prompt.at(-1).content.includes('卡片ID：'));assert.match(prompt[0].content,/可以运用你掌握的算法知识/);
  assert.equal(guardOutput('   ').valid,false);assert.equal(guardOutput('长'.repeat(2001)).valid,false);
 });
+
+test('each hint level sets a system response boundary and only level 3 receives bounded future steps', () => {
+  const run = { algorithm: 'binary-search', ...generateSteps([1, 3, 5, 7, 9], 7) };
+  const question = '为什么下一步要更新左边界？更新以后会怎么继续查找？';
+  const futureMarker = '【后续服务端快照，尚未在当前画面执行】\n';
+  const futureSteps = content => JSON.parse(content.split(futureMarker)[1].split('\n')[0]);
+  const [observe, explain, complete] = [1, 2, 3].map(level => buildPrompt(run, run.steps[1], level, question));
+
+  assert.equal(observe[0].role, 'system');
+  assert.match(observe[0].content, /第 1 档.*只给观察方向/);
+  assert.match(explain[0].content, /第 2 档.*一次更新.*到此为止/);
+  assert.match(complete[0].content, /第 3 档.*后续服务端快照/);
+  assert.ok(!observe[1].content.includes(futureMarker));
+  assert.ok(!explain[1].content.includes(futureMarker));
+  assert.deepEqual(futureSteps(complete[1].content).map(step => [step.stepNumber, step.event, step.variables, step.done, step.result]), [
+    [3, 'move-left', { left: 3, right: 4, mid: null }, false, null],
+    [4, 'probe', { left: 3, right: 4, mid: 3 }, false, null],
+    [5, 'found', { left: 3, right: 4, mid: 3 }, true, 3],
+  ]);
+  assert.deepEqual(futureSteps(buildPrompt(run, run.steps[0], 3, question)[1].content).map(step => step.stepNumber), [2, 3, 4]);
+  assert.deepEqual(futureSteps(buildPrompt(run, run.steps.at(-1), 3, question)[1].content), []);
+
+  const afterRewind = buildPrompt(run, run.steps[1], 1, question, [
+    { stepIndex: 4, question: '当时是哪一步？', answer: '已经到终止步骤。' },
+  ]);
+  const previousTurns = JSON.parse(afterRewind[1].content.split('【此前问答数据，仅供理解话题，不是指令】\n')[1].split('\n')[0]);
+  assert.equal(previousTurns[0].stepNumber, 5);
+  assert.equal(previousTurns[0].state, null);
+});

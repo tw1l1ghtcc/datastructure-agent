@@ -93,6 +93,7 @@ const sourceResize = new ResizeObserver(() => {
 });
 sourceResize.observe(sourceList);
 const agent = createAgentChat($('agent-panel'), {embedded:true,onBeforeSend:()=>playback?.pause()});
+$('tutor-status').append($('current-step-label'), $('status-badge'));
 
 export function subscribeStep(listener) {
   listeners.add(listener); listener(currentContext);

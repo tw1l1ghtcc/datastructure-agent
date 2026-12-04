@@ -17,7 +17,7 @@ try{
  await page.goto(base);await page.waitForFunction(()=>document.querySelector('#exercise-select').options.length>0);
  assert.equal(await page.locator('[data-page-view]:visible').count(),1);assert.equal(knowledgeRequests,0);assert.equal(await page.locator('#exercise-panel').isVisible(),false);assert.equal(await page.locator('#tutor-window [role=tab],#tutor-window #knowledge-cards').count(),0);assert.ok(!(await page.locator('#tutor-window').textContent()).includes('步骤问答'));
  assert.equal(await page.locator('.nav-item').first().getAttribute('data-page-link'),'catalog');
- await nav('catalog');assert.equal(await page.locator('#catalog').isVisible(),true);assert.equal(await page.locator('#tutor-toggle').isVisible(),false);assert.equal(await page.locator('#page-breadcrumb').innerText(),'课程目录');
+ await nav('catalog');assert.equal(await page.locator('#catalog').isVisible(),true);assert.equal(await page.locator('#tutor-toggle').isVisible(),false);assert.equal(await page.locator('.topbar h1').innerText(),'数据结构课程目录');
  assert.equal(await page.locator('.course-card').count(),8);
  assert.equal(await page.locator('.course-topics li').count(),71);
  assert.equal(await page.locator('.course-topics a[href^="#knowledge?"]').count(),71);
@@ -44,14 +44,19 @@ try{
  await nav('catalog');await page.click('#catalog-enter-workbench');assert.equal(await page.evaluate(()=>window.__steps.at(-1).runId),run.runId);assert.equal(await page.inputValue('#question-input'),'切换页面后保留的草稿');
  await nav('knowledge');
  assert.equal(await page.locator('#tutor-window').isVisible(),false);assert.equal(await page.locator('#tutor-toggle').isVisible(),false);
- assert.equal(await page.locator('#page-breadcrumb').innerText(),'学习笔记');
+ assert.equal(await page.locator('#knowledge-heading').innerText(),'学习笔记');
  assert.equal(await page.locator('.nav-item[aria-current=page]').getAttribute('data-page-link'),'knowledge');
  assert.equal(await page.locator('#note-unit option').count(),9);
  assert.equal(await page.inputValue('#note-unit'),'');
  assert.equal(await page.locator('#note-content').isVisible(),false);
+ assert.equal(await page.locator('#note-sidebar').isVisible(),false);
+ assert.equal(await page.locator('#note-chapters a:visible').count(),8);
  assert.equal(knowledgeRequests,0);
- await page.selectOption('#note-unit','intro');
+ await shot('notes-start-desktop');
+ await page.locator('#note-chapters a[href="#knowledge?unit=intro"]').click();
  await page.locator('#note-content h2').waitFor();
+ assert.equal(await page.locator('#note-start').isVisible(),false);
+ assert.equal(await page.locator('#note-sidebar').isVisible(),true);
  assert.equal(await page.locator('#note-content h2').innerText(),'绪论');
  for(const selector of ['table','pre code','math[display="block"]','p math']){
    assert.ok(await page.locator('#note-content '+selector).count()>0,selector);
@@ -100,6 +105,8 @@ try{
  await nav('knowledge');
  assert.equal(await page.inputValue('#note-unit'),'');
  assert.equal(await page.locator('#note-content').isVisible(),false);
+ assert.equal(await page.locator('#note-start').isVisible(),true);
+ assert.equal(await page.locator('#note-sidebar').isVisible(),false);
  passed.push('all 71 links resolve across eight Markdown chapters, common subtopics open directly, and the binary-search note opens the live workbench');
  await nav('practice');await page.fill('#exercise-value','1');await page.click('#submit-exercise');await page.waitForFunction(()=>!document.querySelector('#submit-exercise').disabled);
  assert.equal(await page.locator('#exercise-feedback').isVisible(),true);assert.match(await page.locator('#exercise-feedback').innerText(),/回答不正确/);await shot('practice-desktop');
@@ -116,7 +123,7 @@ try{
  await page.goto(base+'/#records');await page.waitForFunction(()=>document.querySelector('#exercise-select').options.length>0);assert.equal(await page.locator('body').getAttribute('data-page'),'records');assert.match(await page.locator('#learning-progress').innerText(),/保留 2 次作答/);
  for(const width of [390,320]){await page.setViewportSize({width,height:844});for(const name of ['catalog','workbench','knowledge','practice','records']){await nav(name);assert.equal(await page.locator('[data-page-view]:visible').count(),1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' at '+width);} }
  await nav('catalog');await page.locator('.course-card details summary').first().click();await shot('catalog-mobile');await nav('knowledge');await shot('knowledge-mobile');
- await page.selectOption('#note-unit','intro');await page.locator('#note-content h2').waitFor();
+ await page.locator('#note-chapters a[href="#knowledge?unit=intro"]').click();await page.locator('#note-content h2').waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'intro notes fit at 320px');
  await shot('intro-note-mobile');
  await page.goto(base+'/#knowledge?unit=sort&section=sort-2');

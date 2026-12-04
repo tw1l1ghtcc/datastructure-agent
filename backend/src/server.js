@@ -24,8 +24,11 @@ const bstReplayPath = '/shared/algorithms/final/g/bst-replay.js';
 /* 合并（PR #66 §1）：主分支的 bstReplayPath 保留；自定义代码示例库要的静态素材类型也保留 */
 /* .c/.cpp/.h/.txt/.md 是"自定义代码示例库"用的静态素材（frontend/samples/，原样保留网上样例） */
 const mime = {
-  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.c': 'text/plain', '.h': 'text/plain', '.cpp': 'text/plain', '.txt': 'text/plain', '.md': 'text/markdown',
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml; charset=utf-8', '.png': 'image/png',
+  '.c': 'text/plain; charset=utf-8', '.h': 'text/plain; charset=utf-8',
+  '.cpp': 'text/plain; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
 };
 
 function json(response, code, value) {
@@ -176,7 +179,7 @@ const server = createServer(async (request, response) => {
       const body = await readFile(file);
       /* 静态资源一律 no-cache：改名/改内容后必须能立刻拿到新版本
          （否则前端 app.js 走缓存，用户看到的是旧逻辑 —— 例如整程序被当成函数体跑）。 */
-      response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' });
+      response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache, must-revalidate' });
       response.end(method === 'HEAD' ? undefined : body);
     } catch (error) {
       if (['ENOENT', 'EISDIR', 'ENOTDIR'].includes(error.code)) return json(response, 404, { error: { code: 'NOT_FOUND', message: '文件不存在。' } });

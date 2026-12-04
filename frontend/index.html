@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>二分查找 · 看懂每一步</title>
-  <link rel="icon" href="/assets/logo.svg">
+  <link rel="icon" type="image/png" href="/assets/logo.png">
+  <link rel="stylesheet" href="/src/styles/theme.css">
   <link rel="stylesheet" href="/src/features/visualization/visualization.css">
 <link rel="stylesheet" href="./vendor/plus/app/plus-viz.css">
   <link rel="stylesheet" href="/src/features/agent/chat.css">
@@ -15,7 +16,7 @@
 </head>
 <body data-sidebar-collapsed="true">
   <aside id="sidebar" class="sidebar">
-    <a class="brand" href="#catalog" data-page-link="catalog" aria-label="看懂每一步，课程目录"><img src="/assets/logo.svg" alt=""><span class="nav-label">看懂每一步<small>DATA STRUCTURE LAB</small></span></a>
+    <a class="brand" href="#catalog" data-page-link="catalog" aria-label="看懂每一步，课程目录"><img src="/assets/logo.png" alt=""><span class="nav-label">看懂每一步<small>DATA STRUCTURE LAB</small></span></a>
     <p class="nav-caption nav-label">学习空间 / LEARN</p>
     <nav aria-label="学习导航">
       <a class="nav-item" href="#catalog" data-page-link="catalog" title="课程目录" aria-label="课程目录"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-label">课程目录</span></a>
@@ -27,10 +28,15 @@
     <div class="sidebar-bottom"><p class="nav-label">每一步，都有依据。</p><button id="sidebar-toggle" type="button" class="sidebar-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="展开侧栏" title="展开侧栏"><span data-sidebar-arrow aria-hidden="true">›</span><span class="nav-label">收起侧栏</span></button></div>
   </aside>
   <div class="app-shell">
-    <header class="topbar"><span>学习空间 <span class="breadcrumb-separator">/</span> <b id="page-breadcrumb">算法工作台</b></span><span id="service-status" role="status">正在连接服务…</span></header>
+    <header class="topbar">
+      <div class="topbar-catalog">
+        <h1 id="catalog-heading" tabindex="-1">数据结构课程目录</h1>
+        <span class="algorithm-tag">8 个章节 · 71 个知识单元</span>
+      </div>
+      <span id="service-status" role="status">正在连接服务…</span>
+    </header>
     <main id="learning-main">
     <section id="catalog" data-page-view="catalog" aria-labelledby="catalog-heading" hidden>
- <header class="page-header"><div><p class="eyebrow">YOUR LEARNING MAP</p><h1 id="catalog-heading" tabindex="-1">数据结构课程目录</h1><p class="subtitle">从知识地图出发，把每一个步骤看清楚。</p></div><span class="algorithm-tag">8 个章节 · 71 个知识单元</span></header>
  <div class="catalog-hero">
    <div><h2>看懂每一步</h2><p>在笔记里理解原理，在工作台逐步运行，边看动画边对照源码。</p></div>
    <a class="catalog-entry" id="catalog-enter-workbench" href="#workbench" data-page-link="workbench">进入算法工作台 ↗</a>
@@ -256,23 +262,27 @@
         <a class="secondary page-link" href="#catalog" data-page-link="catalog">回课程目录 →</a>
       </header>
       <div class="note-layout">
-        <aside class="note-sidebar" aria-label="笔记导航">
+        <aside id="note-sidebar" class="note-sidebar" aria-label="笔记导航" hidden>
           <label class="note-picker" for="note-unit">选择章节
             <select id="note-unit">
               <option value="">请选择章节</option>
-              <option value="intro">第一章 · 数据结构概述</option>
-              <option value="linear-list">第二章 · 线性表</option>
-              <option value="stack-queue-array">第三章 · 栈、队列与数组</option>
-              <option value="string">第四章 · 串</option>
-              <option value="tree">第五章 · 树与二叉树</option>
-              <option value="graph">第六章 · 图</option>
-              <option value="search">第七章 · 查找</option>
-              <option value="sort">第八章 · 排序</option>
+              <option value="intro" data-summary="区分逻辑结构和存储结构，学会分析算法的时间与空间复杂度。">第一章 · 数据结构概述</option>
+              <option value="linear-list" data-summary="比较顺序表和链表，看懂插入或删除时元素和指针怎么变。">第二章 · 线性表</option>
+              <option value="stack-queue-array" data-summary="理解栈和循环队列的操作，了解数组布局与稀疏矩阵的压缩存储。">第三章 · 栈、队列与数组</option>
+              <option value="string" data-summary="从串的基本操作读起，比较朴素匹配与 KMP 失配时的处理方式。">第四章 · 串</option>
+              <option value="tree" data-summary="从二叉树遍历入手，了解树与森林的转换、哈夫曼编码及并查集。">第五章 · 树与二叉树</option>
+              <option value="graph" data-summary="从图的存储与遍历入手，了解最小生成树、最短路径和关键路径。">第六章 · 图</option>
+              <option value="search" data-summary="比较顺序、二分和分块查找，了解查找树和哈希表如何组织关键字。">第七章 · 查找</option>
+              <option value="sort" data-summary="比较插入、交换、选择和归并排序的过程，理解稳定性与外部排序。">第八章 · 排序</option>
             </select>
           </label>
           <nav id="note-outline" class="note-outline" aria-label="本章目录" hidden></nav>
         </aside>
         <div class="note-reader">
+          <section id="note-start" class="note-start" aria-labelledby="note-start-heading">
+            <h2 id="note-start-heading">选择章节</h2>
+            <ol id="note-chapters" class="note-chapters"></ol>
+          </section>
           <p id="note-status" role="status" hidden></p>
           <article id="note-content" class="note-content" aria-label="章节笔记" tabindex="0" hidden></article>
         </div>
@@ -288,10 +298,18 @@
     </section>
     </main>
   </div>
-  <button id="tutor-toggle" class="tutor-ball" type="button" aria-label="打开步骤辅导" aria-expanded="false" aria-controls="tutor-window" title="理解这一步"><span aria-hidden="true">✦</span><span>问一步</span></button>
+  <button id="tutor-toggle" class="tutor-ball" type="button" aria-label="打开步骤辅导" aria-expanded="false" aria-controls="tutor-window" title="问一步（可拖动）"><span aria-hidden="true">✦</span><span>问一步</span></button>
   <aside id="tutor-window" class="tutor-window" role="dialog" aria-labelledby="tutor-title" hidden>
-    <header class="tutor-heading" data-tutor-drag><div><p class="eyebrow">STEP TUTOR</p><h2 id="tutor-title">理解这一步</h2></div><button id="tutor-close" class="icon-button" type="button" aria-label="收起步骤辅导" title="收起">−</button></header>
-    <div id="tutor-chat-view" class="tutor-view"><p class="tutor-subtitle">先观察变化，再问为什么。</p><div class="thought-card"><b>试着想一想</b><p id="tutor-prompt">二分查找为什么要求数组有序？</p></div><div id="agent-panel" class="chat-container embedded"></div><a class="tutor-practice" href="#practice" data-page-link="practice">做一道过程题 →</a></div>
+    <header class="tutor-heading" data-tutor-drag>
+      <h2 id="tutor-title">理解这一步</h2>
+      <div id="tutor-status" class="tutor-status"></div>
+      <button id="tutor-close" class="icon-button" type="button" aria-label="收起步骤辅导" title="收起">−</button>
+    </header>
+    <div id="tutor-chat-view" class="tutor-view">
+      <div class="thought-card"><b>想一想</b><p id="tutor-prompt">二分查找为什么要求数组有序？</p></div>
+      <div id="agent-panel" class="chat-container embedded"></div>
+      <a class="tutor-practice" href="#practice" data-page-link="practice">做一道过程题 →</a>
+    </div>
   </aside>
   <script type="module" src="/src/app.js"></script>
 </body>

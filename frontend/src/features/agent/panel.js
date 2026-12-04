@@ -22,13 +22,14 @@ const markup = `
 
 export function createAgentChat(container, { embedded = false, onBeforeSend = () => {} } = {}) {
   container.innerHTML = markup;
+  const $ = id => container.querySelector('#' + id);
+  const stepLabel = $('current-step-label'), statusBadge = $('status-badge');
   if (embedded) {
     container.classList.add('embedded');
-    const original = container.querySelector('#question-input'), textarea = document.createElement('textarea');
+    const original = $('question-input'), textarea = document.createElement('textarea');
     for (const attr of original.attributes) if (attr.name !== 'type') textarea.setAttribute(attr.name, attr.value);
     textarea.rows = 2; original.replaceWith(textarea);
   }
-  const $ = id => container.querySelector('#' + id);
   const messages = $('chat-messages'), send = $('send-btn'), retry = $('retry-btn'), question = $('question-input');
   const runInput = $('run-id-input'), stepInput = $('step-index-input'), level = $('hint-level-select');
   const lifetime = new AbortController();
@@ -73,7 +74,11 @@ export function createAgentChat(container, { embedded = false, onBeforeSend = ()
       : context?.algorithm === 'bfs' ? '这一步为什么这样更新队列？'
       : context?.algorithm === 'bubble-sort' ? '为什么要比较或交换这两个元素？' : '为什么下一步更新左边界？';
   }
-  function label() { $('current-step-label').textContent = stepInput.value === '' ? (embedded ? '可以先写问题；运行算法后即可发送。' : '先创建一次运行，再针对步骤提问。') : `当前选中：第 ${Number(stepInput.value)+1} 步`; }
+  function label() {
+    const prefix = embedded ? '当前' : '当前选中：';
+    const noStep = embedded ? '尚未运行' : '先创建一次运行，再针对步骤提问。';
+    stepLabel.textContent = stepInput.value === '' ? noStep : `${prefix}第 ${Number(stepInput.value)+1} 步`;
+  }
   async function refreshUsage(sid = runInput.value.trim()) {
     const ticket = ++usageTicket;
     try {
@@ -131,13 +136,13 @@ export function createAgentChat(container, { embedded = false, onBeforeSend = ()
   listen(stepInput,'change',label); listen(runInput,'change',()=>refreshUsage());
   fetch('/api/health',{signal:lifetime.signal}).then(r=>r.json()).then(data=>{
     if (!alive) return;
-    $('status-badge').textContent = data.modelCallsEnabled ? '在线模式（DeepSeek）' : data.mode==='mock' ? 'Mock模式' : '模型未配置';
-    $('status-badge').className = data.modelCallsEnabled ? 'badge live' : 'badge mock';
-  }).catch(()=>{ if(alive) $('status-badge').textContent='服务不可用'; });
+    statusBadge.textContent = data.modelCallsEnabled ? '在线模式（DeepSeek）' : data.mode==='mock' ? 'Mock模式' : '模型未配置';
+    statusBadge.className = data.modelCallsEnabled ? 'badge live' : 'badge mock';
+  }).catch(()=>{ if(alive) statusBadge.textContent='服务不可用'; });
   if (!embedded) {
     const params = new URLSearchParams(location.search);
-    runInput.value = params.get('runId') || ''; stepInput.value = params.get('stepIndex') || ''; label();
+    runInput.value = params.get('runId') || ''; stepInput.value = params.get('stepIndex') || '';
   }
-  controls(); refreshUsage();
-  return { setContext, destroy() { alive=false;serial++;controller?.abort();lifetime.abort();container.replaceChildren(); } };
+  label(); controls(); refreshUsage();
+  return { setContext, destroy() { alive=false;serial++;controller?.abort();lifetime.abort();stepLabel.remove();statusBadge.remove();container.replaceChildren(); } };
 }

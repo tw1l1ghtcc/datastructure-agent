@@ -41,49 +41,62 @@
    <div><h2>看懂每一步</h2><p>在笔记里理解原理，在工作台逐步运行，边看动画边对照源码。</p></div>
    <a class="catalog-entry" id="catalog-enter-workbench" href="#workbench" data-page-link="workbench">进入算法工作台 ↗</a>
  </div>
- <h2 class="catalog-section-heading">你的知识地图</h2>
- <div class="catalog-grid"><article class="course-card" aria-labelledby="course-heading-0">
+ <header class="catalog-map-header">
+   <h2 class="catalog-section-heading">你的知识地图</h2>
+   <button class="secondary catalog-back" id="catalog-back" type="button" hidden>← 返回课程目录</button>
+ </header>
+ <div class="catalog-grid"><article class="course-card" data-chapter="intro" aria-labelledby="course-heading-0">
  <span class="course-number">MODULE 01</span><h2 id="course-heading-0">数据结构概述</h2><p>逻辑与存储结构、算法评价</p>
- <details><summary>查看 6 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=intro&amp;section=basics">基本概念与逻辑/存储结构</a></li>
+ <button type="button" class="course-open" aria-controls="course-units-0" aria-describedby="course-heading-0">查看 6 个知识单元</button>
+ <h3 class="course-topics-heading" hidden>6 个知识单元</h3>
+ <ul id="course-units-0" class="course-topics" hidden><li><a href="#knowledge?unit=intro&amp;section=basics">基本概念与逻辑/存储结构</a></li>
 <li><a href="#knowledge?unit=intro&amp;section=abstract-data-type">抽象数据类型</a></li>
 <li><a href="#knowledge?unit=intro&amp;section=algorithm-analysis">算法的基本概念与评价</a></li>
 <li><a href="#knowledge?unit=intro&amp;section=time-complexity">时间复杂度</a></li>
 <li><a href="#knowledge?unit=intro&amp;section=recursive-complexity">递归复杂度</a></li>
-<li><a href="#knowledge?unit=intro&amp;section=space-complexity">空间复杂度</a></li></ul></details>
+<li><a href="#knowledge?unit=intro&amp;section=space-complexity">空间复杂度</a></li></ul>
  </article>
-<article class="course-card" aria-labelledby="course-heading-1">
+<article class="course-card" data-chapter="linear-list" aria-labelledby="course-heading-1">
  <span class="course-number">MODULE 02</span><h2 id="course-heading-1">线性表</h2><p>顺序表、链表与基本操作</p>
- <details><summary>查看 8 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=linear-list&amp;section=linear-1">顺序表与基本操作</a></li>
+ <button type="button" class="course-open" aria-controls="course-units-1" aria-describedby="course-heading-1">查看 8 个知识单元</button>
+ <h3 class="course-topics-heading" hidden>8 个知识单元</h3>
+ <ul id="course-units-1" class="course-topics" hidden><li><a href="#knowledge?unit=linear-list&amp;section=linear-1">顺序表与基本操作</a></li>
 <li><a href="#knowledge?unit=linear-list&amp;section=linear-2">单链表的定义</a></li>
 <li><a href="#knowledge?unit=linear-list&amp;section=linked-list-insert">单链表插入</a></li>
 <li><a href="#knowledge?unit=linear-list&amp;section=linked-list-delete">单链表删除</a></li>
 <li><a href="#knowledge?unit=linear-list&amp;section=linear-3">双向链表</a></li>
 <li><a href="#knowledge?unit=linear-list&amp;section=circular-linked-list">循环链表</a></li>
 <li><a href="#knowledge?unit=linear-list&amp;section=static-linked-list">静态链表</a></li>
-<li><a href="#knowledge?unit=linear-list&amp;section=linear-4">顺序与链式存储比较</a></li></ul></details>
+<li><a href="#knowledge?unit=linear-list&amp;section=linear-4">顺序与链式存储比较</a></li></ul>
  </article>
-<article class="course-card" aria-labelledby="course-heading-2">
+<article class="course-card" data-chapter="stack-queue-array" aria-labelledby="course-heading-2">
  <span class="course-number">MODULE 03</span><h2 id="course-heading-2">栈、队列与数组</h2><p>栈与队列、应用、特殊矩阵</p>
- <details><summary>查看 8 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-1">顺序栈与链栈</a></li>
+ <button type="button" class="course-open" aria-controls="course-units-2" aria-describedby="course-heading-2">查看 8 个知识单元</button>
+ <h3 class="course-topics-heading" hidden>8 个知识单元</h3>
+ <ul id="course-units-2" class="course-topics" hidden><li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-1">顺序栈与链栈</a></li>
 <li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-2">共享栈</a></li>
 <li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-expression">栈在表达式求值中的应用</a></li>
 <li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-3">顺序队列与循环队列</a></li>
 <li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-4">链式队列及队列应用</a></li>
 <li><a href="#knowledge?unit=stack-queue-array&amp;section=deque">双端队列</a></li>
 <li><a href="#knowledge?unit=stack-queue-array&amp;section=stack-queue-5">数组与特殊矩阵压缩存储</a></li>
-<li><a href="#knowledge?unit=stack-queue-array&amp;section=sparse-matrix">稀疏矩阵</a></li></ul></details>
+<li><a href="#knowledge?unit=stack-queue-array&amp;section=sparse-matrix">稀疏矩阵</a></li></ul>
  </article>
-<article class="course-card" aria-labelledby="course-heading-3">
+<article class="course-card" data-chapter="string" aria-labelledby="course-heading-3">
  <span class="course-number">MODULE 04</span><h2 id="course-heading-3">串</h2><p>字符串、模式匹配与 KMP</p>
- <details><summary>查看 5 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=string&amp;section=string-1">串的定义及存储</a></li>
+ <button type="button" class="course-open" aria-controls="course-units-3" aria-describedby="course-heading-3">查看 5 个知识单元</button>
+ <h3 class="course-topics-heading" hidden>5 个知识单元</h3>
+ <ul id="course-units-3" class="course-topics" hidden><li><a href="#knowledge?unit=string&amp;section=string-1">串的定义及存储</a></li>
 <li><a href="#knowledge?unit=string&amp;section=string-operations">串的基本操作</a></li>
 <li><a href="#knowledge?unit=string&amp;section=string-2">朴素模式匹配</a></li>
 <li><a href="#knowledge?unit=string&amp;section=string-3">KMP 与 next 数组</a></li>
-<li><a href="#knowledge?unit=string&amp;section=kmp-nextval">KMP 的 nextval 优化</a></li></ul></details>
+<li><a href="#knowledge?unit=string&amp;section=kmp-nextval">KMP 的 nextval 优化</a></li></ul>
  </article>
-<article class="course-card" aria-labelledby="course-heading-4">
+<article class="course-card" data-chapter="tree" aria-labelledby="course-heading-4">
  <span class="course-number">MODULE 05</span><h2 id="course-heading-4">树与二叉树</h2><p>性质、遍历、平衡树与编码</p>
- <details><summary>查看 9 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=tree&amp;section=tree-1">树与森林的基本概念</a></li>
+ <button type="button" class="course-open" aria-controls="course-units-4" aria-describedby="course-heading-4">查看 9 个知识单元</button>
+ <h3 class="course-topics-heading" hidden>9 个知识单元</h3>
+ <ul id="course-units-4" class="course-topics" hidden><li><a href="#knowledge?unit=tree&amp;section=tree-1">树与森林的基本概念</a></li>
 <li><a href="#knowledge?unit=tree&amp;section=binary-tree-concepts">二叉树的定义与性质</a></li>
 <li><a href="#knowledge?unit=tree&amp;section=tree-2">二叉树的存储</a></li>
 <li><a href="#knowledge?unit=tree&amp;section=binary-tree-traversal">二叉树遍历</a></li>
@@ -91,11 +104,13 @@
 <li><a href="#knowledge?unit=tree&amp;section=tree-4">树与森林的存储及转换</a></li>
 <li><a href="#knowledge?unit=search&amp;section=tree-5">二叉排序树与平衡二叉树</a></li>
 <li><a href="#knowledge?unit=tree&amp;section=tree-6">哈夫曼树与编码</a></li>
-<li><a href="#knowledge?unit=tree&amp;section=tree-7">并查集</a></li></ul></details>
+<li><a href="#knowledge?unit=tree&amp;section=tree-7">并查集</a></li></ul>
  </article>
-<article class="course-card" aria-labelledby="course-heading-5">
+<article class="course-card" data-chapter="graph" aria-labelledby="course-heading-5">
  <span class="course-number">MODULE 06</span><h2 id="course-heading-5">图</h2><p>遍历、最短路径与关键路径</p>
- <details><summary>查看 13 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=graph&amp;section=graph-1">图的基本概念</a></li>
+ <button type="button" class="course-open" aria-controls="course-units-5" aria-describedby="course-heading-5">查看 13 个知识单元</button>
+ <h3 class="course-topics-heading" hidden>13 个知识单元</h3>
+ <ul id="course-units-5" class="course-topics" hidden><li><a href="#knowledge?unit=graph&amp;section=graph-1">图的基本概念</a></li>
 <li><a href="#knowledge?unit=graph&amp;section=adjacency-matrix">邻接矩阵</a></li>
 <li><a href="#knowledge?unit=graph&amp;section=adjacency-list">邻接表</a></li>
 <li><a href="#knowledge?unit=graph&amp;section=graph-2">图的遍历概述</a></li>
@@ -107,11 +122,13 @@
 <li><a href="#knowledge?unit=graph&amp;section=floyd">Floyd 最短路径</a></li>
 <li><a href="#knowledge?unit=graph&amp;section=dag-expressions">有向无环图描述表达式</a></li>
 <li><a href="#knowledge?unit=graph&amp;section=graph-5">拓扑排序</a></li>
-<li><a href="#knowledge?unit=graph&amp;section=graph-6">关键路径</a></li></ul></details>
+<li><a href="#knowledge?unit=graph&amp;section=graph-6">关键路径</a></li></ul>
  </article>
-<article class="course-card" aria-labelledby="course-heading-6">
+<article class="course-card" data-chapter="search" aria-labelledby="course-heading-6">
  <span class="course-number">MODULE 07</span><h2 id="course-heading-6">查找</h2><p>二分查找、散列与树形查找</p>
- <details><summary>查看 10 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=search&amp;section=search-1">顺序查找</a></li>
+ <button type="button" class="course-open" aria-controls="course-units-6" aria-describedby="course-heading-6">查看 10 个知识单元</button>
+ <h3 class="course-topics-heading" hidden>10 个知识单元</h3>
+ <ul id="course-units-6" class="course-topics" hidden><li><a href="#knowledge?unit=search&amp;section=search-1">顺序查找</a></li>
 <li><a href="#knowledge?unit=search&amp;section=search-2">二分查找</a></li>
 <li><a href="#knowledge?unit=search&amp;section=search-3">分块查找</a></li>
 <li><a href="#knowledge?unit=search&amp;section=binary-search-tree">二叉排序树（BST）</a></li>
@@ -120,11 +137,13 @@
 <li><a href="#knowledge?unit=search&amp;section=search-4">B 树</a></li>
 <li><a href="#knowledge?unit=search&amp;section=b-plus-tree">B+ 树</a></li>
 <li><a href="#knowledge?unit=search&amp;section=search-5">散列表及冲突处理</a></li>
-<li><a href="#knowledge?unit=search&amp;section=search-6">查找性能分析</a></li></ul></details>
+<li><a href="#knowledge?unit=search&amp;section=search-6">查找性能分析</a></li></ul>
  </article>
-<article class="course-card" aria-labelledby="course-heading-7">
+<article class="course-card" data-chapter="sort" aria-labelledby="course-heading-7">
  <span class="course-number">MODULE 08</span><h2 id="course-heading-7">排序</h2><p>插入、交换、选择、归并与外部排序</p>
- <details><summary>查看 12 个知识单元</summary><ul class="course-topics"><li><a href="#knowledge?unit=sort&amp;section=sort-1">直接插入排序</a></li>
+ <button type="button" class="course-open" aria-controls="course-units-7" aria-describedby="course-heading-7">查看 12 个知识单元</button>
+ <h3 class="course-topics-heading" hidden>12 个知识单元</h3>
+ <ul id="course-units-7" class="course-topics" hidden><li><a href="#knowledge?unit=sort&amp;section=sort-1">直接插入排序</a></li>
 <li><a href="#knowledge?unit=sort&amp;section=binary-insertion-sort">折半插入排序</a></li>
 <li><a href="#knowledge?unit=sort&amp;section=shell-sort">希尔排序</a></li>
 <li><a href="#knowledge?unit=sort&amp;section=sort-2">冒泡排序</a></li>
@@ -135,7 +154,7 @@
 <li><a href="#knowledge?unit=sort&amp;section=sort-5">基数排序</a></li>
 <li><a href="#knowledge?unit=sort&amp;section=counting-sort">计数排序</a></li>
 <li><a href="#knowledge?unit=sort&amp;section=sort-6">排序性能与稳定性比较</a></li>
-<li><a href="#knowledge?unit=sort&amp;section=sort-7">外部排序</a></li></ul></details>
+<li><a href="#knowledge?unit=sort&amp;section=sort-7">外部排序</a></li></ul>
  </article></div>
  </section>
     <section id="workbench" data-page-view="workbench" aria-labelledby="workbench-heading">

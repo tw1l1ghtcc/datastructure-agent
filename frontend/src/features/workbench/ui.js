@@ -5,6 +5,7 @@ import { arraySearch } from './array-search.js';
 import { graphAlgorithm } from './graph-algorithms.js';
 import { isPlus, plusCase } from '../visualization/ext/plus-bridge.js';
 import { createNoteOutline } from './note-outline.js';
+import { createCatalogView } from './catalog-view.js';
 import { customCodeEnabled } from './algorithm-menu.js';
 import { exerciseTopic } from '../exercises/catalog.js';
 
@@ -43,6 +44,14 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
   const noteStart = $('note-start'), noteSidebar = $('note-sidebar'), noteChapters = $('note-chapters');
   const noteOutline = $('note-outline');
   const outline = createNoteOutline(noteOutline);
+  const catalog = createCatalogView($('catalog'), {
+    onSelect: chapter => navigate('catalog', { chapter }),
+    onBack() {
+      if (history.state?.fromCatalogOverview) history.back();
+      else navigate('catalog', { replace: true });
+    },
+    signal: lifetime.signal,
+  });
   for (const option of Array.from(notePicker.options).filter(option => option.value)) {
     const [chapter, title = option.label] = option.label.split(' · ', 2);
     const entry = document.createElement('li');
@@ -152,7 +161,7 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
     focusNoteSection(section);
   }
   const pages = { catalog: '课程目录', workbench: '算法工作台', knowledge: '学习笔记', practice: '过程练习', records: '错题与记录' };
-  let currentPage = null;
+  let currentPage = null, catalogChapter = '';
   function route() {
     const [hash, query] = location.hash.slice(1).split('?');
     const name = ({ 'exercise-panel': 'practice', 'records-mount': 'records', 'tutor-knowledge-view': 'knowledge' })[hash] || hash;
@@ -160,14 +169,17 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
     const legacyIntro = params.get('topic') === 'overview-1';
     return [name, {
       replace: true,
+      chapter: params.get('chapter'),
       unit: legacyIntro ? 'intro' : params.get('unit'),
       section: legacyIntro ? 'basics' : params.get('section'),
       algorithm: params.get('algorithm')
     }];
   }
-  function navigate(name, { replace = false, unit = '', section = '', algorithm: requestedAlgorithm = null } = {}) {
+  function navigate(name, { replace = false, chapter = '', unit = '', section = '', algorithm: requestedAlgorithm = null } = {}) {
     if (!Object.hasOwn(pages,name)) name = 'workbench';
     const query = new URLSearchParams();
+    const nextChapter = name === 'catalog' && catalog.hasChapter(chapter) ? chapter : '';
+    if (nextChapter) query.set('chapter', nextChapter);
     if (name === 'knowledge' && unit && Array.from(notePicker.options).some(option => option.value === unit)) {
       query.set('unit', unit);
       if (section && /^[a-z0-9-]{1,50}$/.test(section)) query.set('section', section);
@@ -183,12 +195,26 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
       query.set('algorithm', requestedAlgorithm);
     }
     const hash = '#' + name + (query.size ? '?' + query : '');
-    if (location.hash !== hash) history[replace ? 'replaceState' : 'pushState'](null,'',hash);
+    if (location.hash !== hash) {
+      const fromCatalogOverview = !replace && currentPage === 'catalog' && !catalogChapter && nextChapter;
+      history[replace ? 'replaceState' : 'pushState'](fromCatalogOverview ? { fromCatalogOverview: true } : null, '', hash);
+    }
     const pageChanged = currentPage !== name;
     const nextAlgorithm = query.get('algorithm');
     const algorithmChanged = nextAlgorithm !== null && nextAlgorithm !== algorithm;
+    if (!pageChanged && name === 'catalog') {
+      if (catalogChapter !== nextChapter) {
+        catalogChapter = nextChapter;
+        catalog.showChapter(nextChapter, { animate: true });
+      }
+      return;
+    }
     if (!pageChanged && !algorithmChanged && (name !== 'knowledge' || activeNote === hash)) return;
-    if (pageChanged) clearSidebarMotion();
+    if (pageChanged) {
+      clearSidebarMotion();
+      catalogChapter = nextChapter;
+      catalog.showChapter(nextChapter);
+    }
     if (name !== 'knowledge') noteRequest?.abort();
     document.querySelector('.vizwin[data-full="true"] [data-viz-full]')?.click();
     onNavigate(name, nextAlgorithm);
@@ -205,7 +231,7 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
     document.title = pages[name] + ' · 看懂每一步';
     ball.hidden = name !== 'workbench' || algorithm === 'custom-array';
     placeBall();
-    if (pageChanged) $(name + '-heading')?.focus({preventScroll:true});
+    if (pageChanged) $(nextChapter ? 'catalog-back' : name + '-heading')?.focus({preventScroll:true});
     window.scrollTo(0,0);
     if (name === 'knowledge') {
       activeNote = hash;
@@ -360,6 +386,6 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
       }
       $('tutor-prompt').textContent = activePrompts[context?.step?.event] || activePrompts.init;
     },
-    destroy() { lifetime.abort(); noteRequest?.abort(); clearSidebarMotion(); navObserver.disconnect(); delete nav.dataset.indicatorReady; nav.classList.remove('indicator-animated'); }
+    destroy() { lifetime.abort(); noteRequest?.abort(); catalog.destroy(); clearSidebarMotion(); navObserver.disconnect(); delete nav.dataset.indicatorReady; nav.classList.remove('indicator-animated'); }
   };
 }

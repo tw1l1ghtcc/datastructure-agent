@@ -367,7 +367,7 @@ export function createVizWindow(host, {
 
   function applyView() {
     const target = stateLabel ? cameraViewport()?.querySelector('.b-animation-stage') : scene;
-    if (target) target.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    if (target) target.style.transform = currentRun ? `translate(${view.x}px, ${view.y}px) scale(${view.scale})` : '';
   }
 
   function warnIfCanvasTiny() {

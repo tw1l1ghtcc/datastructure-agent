@@ -262,10 +262,45 @@ body[data-page="catalog"] #learning-main { padding-top: clamp(14px, 2.2vh, 22px)
   .catalog-hero::before { animation: catalog-light-drift 9s ease-in-out infinite alternate; }
   .catalog-entry, #startBtn, .tutor-ball { transition: background-position 380ms ease-out; }
 }
-.catalog-section-heading{margin-bottom:16px;font-size:18px}
+.catalog-map-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.catalog-section-heading{font-size:18px}
 .catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
-.course-card{min-width:0;padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel)}.course-number{font-size:11px;letter-spacing:.08em;color:var(--muted)}.course-card h2{font-size:20px;margin:8px 0 6px}.course-card>p{font-size:13px;color:var(--muted)}
-.course-card details{margin-top:14px;font-size:12px}.course-card summary{cursor:pointer;color:var(--accent);font-weight:600}.course-topics{list-style:none;margin:12px 0 0;padding:0}.course-topics li{border-top:1px solid var(--border)}.course-topics a{display:block;padding:10px 0;overflow-wrap:anywhere;font-weight:600}
+.course-card{position:relative;min-width:0;padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel)}.course-number{font-size:11px;letter-spacing:.08em;color:var(--muted)}.course-card h2{font-size:20px;margin:8px 0 6px}.course-card>p{font-size:13px;color:var(--muted)}
+.course-open{margin-top:14px;padding:0;border:0;background:none;color:var(--accent);font-size:12px;font-weight:600}
+.course-open:hover:not(:disabled){filter:none}
+.course-open:focus-visible{outline:none}
+.course-open::after{content:"";position:absolute;inset:0;border-radius:var(--radius-panel)}
+.course-card:has(.course-open:hover){border-color:var(--field-border)}
+.course-card:has(.course-open:focus-visible){outline:2px solid var(--focus-ring);outline-offset:2px}
+.catalog-back{padding:4px 12px;border-radius:999px;font-size:12px;line-height:1.4}
+#catalog[data-open-chapter] .catalog-grid{grid-template-columns:minmax(0,1fr)}
+#catalog[data-open-chapter] .course-card{
+  display:flex;
+  flex-direction:column;
+  padding:clamp(20px,2.3vw,36px);
+  background:linear-gradient(160deg, #eef5ff 0, var(--surface) 280px);
+}
+#catalog[data-open-chapter] .course-card h2{margin:8px 0 6px;font-size:clamp(24px,2.4vw,34px);line-height:1.2;letter-spacing:-.025em}
+#catalog[data-open-chapter] .course-card>p{font-size:15px}
+.course-topics-heading{margin-top:20px;font-size:16px}
+.course-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;list-style:none;margin:10px 0 0;padding:0}
+.course-topics li{min-width:0;border-top:1px solid var(--border)}
+.course-topics a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 8px;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.course-topics a::after{content:"";flex:0 0 6px;height:6px;border:solid var(--accent);border-width:1px 1px 0 0;transform:rotate(45deg)}
+.course-topics a:is(:hover,:focus-visible){background:var(--accent-tint);color:var(--accent)}
+@media(max-width:780px){.course-topics{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:781px){
+  #catalog[data-open-chapter] .catalog-grid{
+    --catalog-detail-height:min(var(--catalog-map-height,560px),62dvh);
+    min-block-size:var(--catalog-detail-height);
+    align-content:center;
+  }
+  #catalog[data-open-chapter] .course-card{max-block-size:var(--catalog-detail-height)}
+  .course-topics{min-block-size:0;overflow:auto;overscroll-behavior:contain}
+}
+::view-transition-group(catalog-chapter){z-index:1;animation-duration:420ms;animation-timing-function:cubic-bezier(.22,.76,.24,1)}
+::view-transition-image-pair(catalog-chapter){overflow:clip;border-radius:var(--radius-panel)}
+::view-transition-old(catalog-chapter),::view-transition-new(catalog-chapter){height:100%}
 @media (min-width: 1280px) and (height < 900px) and (orientation: landscape) {
   .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

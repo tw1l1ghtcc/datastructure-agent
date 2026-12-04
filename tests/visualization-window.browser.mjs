@@ -22,6 +22,11 @@ try {
  });
  await page.goto(base);await page.waitForFunction(()=>document.querySelector('.vizwin')&&document.querySelector('#exercise-select').options.length>0);
  assert.equal(await page.locator('.win-actions button').count(),1);assert.equal(await page.locator('[data-viz-fit],[data-viz-reset]').count(),0);assert.equal(await page.locator('[data-viz-full]').innerText(),'全屏');assert.equal(await page.locator('#playBtn').isDisabled(),true);assert.equal(await page.locator('[data-tl-ruler]').getAttribute('aria-disabled'),'true');
+ const hintStyle=await page.locator('.viz-empty').evaluate(hint=>{
+   const style=getComputedStyle(hint);
+   return {fontSize:style.fontSize,fontWeight:style.fontWeight,transform:getComputedStyle(hint.parentElement).transform};
+ });
+ assert.deepEqual(hintStyle,{fontSize:'16px',fontWeight:'600',transform:'none'});
  const keyCount=await page.evaluate(()=>window.__keys.size);
  await page.click('#fillDemo');await page.click('#startBtn');await page.waitForFunction(()=>window.__steps.at(-1)?.stepIndex===0);
  await page.waitForFunction(()=>document.querySelector('[data-viz-scene]').style.transform.includes('scale('));

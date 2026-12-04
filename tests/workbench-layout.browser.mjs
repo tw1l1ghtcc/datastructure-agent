@@ -38,7 +38,8 @@ try {
  assert.equal(await page.locator('.viewport-grid,#speedSelect,.tl-right').count(),0);
  const controls=await page.locator('[data-tl-transport]').boundingBox(),ruler=await page.locator('[data-tl-ruler]').boundingBox();
  assert.ok(ruler.x>controls.x+controls.width+10);assert.ok(Math.abs((ruler.y+ruler.height/2)-(controls.y+controls.height/2))<2);
- const ball=await page.locator('#tutor-toggle').boundingBox();assert.ok(ball.y+ball.height<=ruler.y || ball.y>=ruler.y+ruler.height);
+ const ball=await page.locator('#tutor-toggle').boundingBox();
+ assert.ok(Math.abs(ball.x+ball.width-1414)<1 && Math.abs(ball.y+ball.height-1026)<1);
  const context=await page.evaluate(()=>window.__steps.at(-1));
  await page.click('#sidebar-toggle');assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'),'true');
  assert.equal(await page.evaluate(()=>window.__steps.at(-1).stepIndex),context.stepIndex);
@@ -46,7 +47,7 @@ try {
  passed.push('330px code beside dominant white animation; four variables in one row; no grid/speed/counter; timeline follows transport; sidebar keeps current step');
 
  await page.click('#playBtn');await page.click('#tutor-toggle');assert.equal(await page.evaluate(()=>window.__steps.at(-1).playing),true);
- await page.click('#playBtn');assert.equal(await page.locator('#tutor-window').isVisible(),false);assert.equal(await page.evaluate(()=>document.activeElement.id),'playBtn');await page.click('#tutor-toggle');const tall=await page.locator('#tutor-window').boundingBox();assert.ok(tall.y>=11&&tall.height>=1025&&tall.y+tall.height<=1039);await page.click('#question-input');assert.equal(await page.locator('#tutor-window').isVisible(),true);await page.fill('#question-input','保留这条尚未发送的问题');await page.click('#tutor-close');await page.click('#tutor-toggle');
+ await page.click('#playBtn');assert.equal(await page.locator('#tutor-window').isVisible(),false);assert.equal(await page.evaluate(()=>document.activeElement.id),'playBtn');await page.click('#tutor-toggle');const drawer=await page.locator('#tutor-window').boundingBox();assert.ok(drawer.y>=12&&drawer.y+drawer.height<=1038);await page.click('#question-input');assert.equal(await page.locator('#tutor-window').isVisible(),true);await page.fill('#question-input','保留这条尚未发送的问题');await page.click('#tutor-close');await page.click('#tutor-toggle');
  assert.equal(await page.inputValue('#question-input'),'保留这条尚未发送的问题');
  let held;await page.route('**/api/agent/explain',route=>{held=route;});
  await page.click('#playBtn');assert.equal(await page.locator('#tutor-window').isVisible(),false);await page.click('#tutor-toggle');await page.click('#send-btn');while(!held)await new Promise(r=>setTimeout(r,5));
@@ -62,7 +63,7 @@ try {
  await page.locator('.nav-item[data-page-link="knowledge"]').click();
  assert.equal(await page.inputValue('#note-unit'),'');assert.equal(await page.locator('#note-content').isVisible(),false);
  await page.locator('.nav-item[data-page-link="workbench"]').click();await page.click('#tutor-toggle');await page.keyboard.press('Escape');assert.equal(await page.locator('#tutor-window').isVisible(),false);
- passed.push('tall floating tutor closes on outside click while keeping controls usable, stays open on inside clicks, preserves draft/history and pending answers, opens without pausing, pauses on send, retains original step, drags, uses separate knowledge page and closes with Escape');
+ passed.push('floating tutor closes on outside click while keeping controls usable, stays open on inside clicks, preserves draft/history and pending answers, opens without pausing, pauses on send, retains original step, drags, uses separate knowledge page and closes with Escape');
 
  if(process.env.TEST_SCREENSHOT_DIR){await mkdir(process.env.TEST_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.TEST_SCREENSHOT_DIR+'/layout-desktop.png',fullPage:true});await page.locator('.workspace').screenshot({path:process.env.TEST_SCREENSHOT_DIR+'/layout-workspace.png'});await page.click('#tutor-toggle');await page.screenshot({path:process.env.TEST_SCREENSHOT_DIR+'/layout-tutor.png'});await page.click('#tutor-close');}
  await page.fill('#arrInput',Array.from({length:100},(_,i)=>i).join(','));await page.fill('#targetInput','100');await page.click('#startBtn');await page.waitForFunction(()=>window.__steps.at(-1)?.stepIndex===0);
@@ -113,5 +114,136 @@ try {
  assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
  passed.push('100 elements and longer timeline fit tablet/390/320px layouts; sparse labels retain all keyboard steps; moved tutor stays inside resized viewport; no page/resource errors');
  passed.push('desktop code panels match array, sorting and split graph animation heights, with a larger scroll area for long source');
+
+ await page.setViewportSize({width:1960,height:1080});
+ await page.goto(base+'/#catalog');
+ await page.locator('#catalog-heading').waitFor();
+ const sidebar=page.locator('#sidebar');
+ const sidebarPositions=()=>sidebar.evaluate(node=>
+   [node,...node.querySelectorAll('.brand img,.nav-caption,.nav-item,.sidebar-toggle')]
+     .map(element=>element.getBoundingClientRect().toJSON()));
+ for(const width of [70,210]) {
+   if(width===210) await page.click('#sidebar-toggle');
+   await page.waitForFunction(width=>document.querySelector('#sidebar').getBoundingClientRect().width===width,width);
+   await sidebar.evaluate(node=>Promise.allSettled(node.getAnimations({subtree:true}).map(animation=>animation.finished)));
+   const initialPositions=await sidebarPositions();
+   for(const destination of ['workbench','knowledge','practice','records','catalog']) {
+     await sidebar.locator('.nav-item[data-page-link="'+destination+'"]').click();
+     assert.equal(await page.locator('body').getAttribute('data-page'),destination);
+     assert.deepEqual(await sidebarPositions(),initialPositions,destination+' at sidebar width '+width);
+     if(destination==='workbench') {
+       assert.equal((await page.locator('#code-panel').boundingBox()).width,width===70?370:330);
+       const transitions=await page.evaluate(()=>
+         [...document.querySelectorAll('.app-shell, #learning-main, #workbench .workspace')]
+           .flatMap(node=>node.getAnimations().map(animation=>animation.transitionProperty)));
+       assert.deepEqual(transitions,[]);
+     }
+   }
+ }
+ await sidebar.locator('[data-page-link="workbench"]').click();
+ const collapseTransitions=await page.evaluate(()=>{
+   document.querySelector('#sidebar-toggle').click();
+   return [...document.querySelectorAll('#learning-main, #workbench .workspace')]
+     .flatMap(node=>node.getAnimations().map(animation=>animation.transitionProperty));
+ });
+ assert.ok(collapseTransitions.includes('max-width'));
+ assert.ok(collapseTransitions.includes('grid-template-columns'));
+ await page.waitForFunction(()=>document.querySelector('#sidebar').getBoundingClientRect().width===70);
+ await sidebar.locator('.nav-item[data-page-link="catalog"]').click();
+ await page.click('#sidebar-toggle');
+ await page.waitForFunction(()=>document.querySelector('#sidebar').getBoundingClientRect().width===210);
+ const quickSwitch=await page.evaluate(()=>{
+   const sidebar=document.querySelector('#sidebar');
+   document.querySelector('#sidebar-toggle').click();
+   const beganCollapse=sidebar.getAnimations().some(animation=>animation.transitionProperty==='width');
+   sidebar.querySelector('[data-page-link="workbench"]').click();
+   const layout=[...document.querySelectorAll('#sidebar, .app-shell, #learning-main, #workbench .workspace')];
+   return {
+     beganCollapse,
+     animations:layout.flatMap(node=>node.getAnimations()).length,
+     sidebarWidth:sidebar.getBoundingClientRect().width,
+     codeWidth:document.querySelector('#code-panel').getBoundingClientRect().width,
+   };
+ });
+ assert.deepEqual(quickSwitch,{beganCollapse:true,animations:0,sidebarWidth:70,codeWidth:370});
+ passed.push('the logo, menu and toggle keep the same sidebar positions when navigating in either sidebar state');
+ passed.push('entering the workbench applies its final layout immediately; collapsing the sidebar inside it animates the layout');
+ await page.goto(base+'/#workbench?algorithm=binary-search');
+ await page.waitForFunction(()=>document.querySelector('#algorithm-trigger').dataset.algorithm==='binary-search' &&
+   document.querySelector('#code-panel').getBoundingClientRect().width===370);
+ await page.goto(base+'/#workbench?algorithm=huffman-coding');
+ const tutorButton=page.locator('#tutor-toggle');
+ await tutorButton.waitFor();
+ const startBall=await tutorButton.boundingBox();
+ await page.mouse.move(startBall.x+startBall.width/2,startBall.y+startBall.height/2);
+ await page.mouse.down();
+ await page.mouse.move(830,260,{steps:6});
+ await page.mouse.up();
+ const draggedBall=await tutorButton.boundingBox();
+ assert.ok(draggedBall.x<startBall.x-300 && draggedBall.y<startBall.y-300);
+ assert.equal(await page.locator('#tutor-window').isVisible(),false);
+ await page.click('#sidebar-toggle');
+ await page.locator('.workspace').evaluate(async node=>{
+   await Promise.all(node.getAnimations().map(animation=>animation.finished));
+ });
+ assert.deepEqual(await tutorButton.boundingBox(),draggedBall);
+ await page.route('**/api/health',async route=>{
+   const response=await route.fetch();
+   await route.fulfill({response,json:{...await response.json(),modelCallsEnabled:true}});
+ });
+ await page.reload();
+ await tutorButton.waitFor();
+ assert.deepEqual(await tutorButton.boundingBox(),draggedBall);
+ const tutorWindow=page.locator('#tutor-window');
+ for(const width of [1960,1920]) {
+   await page.setViewportSize({width,height:1080});
+   await tutorButton.click();
+   await tutorWindow.locator('#status-badge.live').waitFor();
+   const anchor=await tutorButton.boundingBox();
+   const initial=await tutorWindow.boundingBox();
+   assert.ok(Math.abs(anchor.x-initial.x-initial.width-12)<1);
+   const chatArea=await tutorWindow.evaluate(node=>{
+     const rect=selector=>node.querySelector(selector).getBoundingClientRect();
+     const step=rect('#current-step-label'), mode=rect('#status-badge');
+     const messages=rect('#chat-messages');
+     return {
+       statusCenterGap: Math.abs(step.y + step.height / 2 - mode.y - mode.height / 2),
+       introHeight: messages.top - node.getBoundingClientRect().top,
+       messagesHeight: messages.height,
+     };
+   });
+   assert.ok(chatArea.statusCenterGap<1,JSON.stringify(chatArea));
+   assert.ok(chatArea.introHeight<=100&&chatArea.messagesHeight>=410,JSON.stringify(chatArea));
+   await page.mouse.move(anchor.x+anchor.width/2,anchor.y+anchor.height/2);
+   await page.mouse.down();
+   await page.mouse.move(width-280,490,{steps:6});
+   const middleBall=await tutorButton.boundingBox();
+   const middlePanel=await tutorWindow.boundingBox();
+   assert.ok(middlePanel.x>initial.x+40&&middlePanel.y>initial.y+40);
+   assert.ok(Math.abs(middleBall.x-middlePanel.x-middlePanel.width-12)<1);
+   await page.mouse.move(width-1,1079,{steps:6});
+   const edgeBall=await tutorButton.boundingBox();
+   const edgePanel=await tutorWindow.boundingBox();
+   assert.ok(Math.abs(edgeBall.x+edgeBall.width-width)<1);
+   assert.ok(Math.abs(edgeBall.x-edgePanel.x-edgePanel.width-12)<1);
+   assert.ok(edgePanel.y>middlePanel.y+40&&edgePanel.y+edgePanel.height<=1068.5);
+   await page.mouse.move(1,1,{steps:8});
+   const leftBall=await tutorButton.boundingBox();
+   const rightPanel=await tutorWindow.boundingBox();
+   assert.ok(Math.abs(rightPanel.x-leftBall.x-leftBall.width-12)<1);
+   assert.ok(Math.abs(rightPanel.y-12)<1);
+   await page.mouse.move(830,260,{steps:6});
+   await page.mouse.up();
+   assert.equal(await tutorWindow.isVisible(),true);
+   await page.click('#tutor-close');
+ }
+ await page.setViewportSize({width:700,height:550});
+ await page.waitForFunction(()=>document.querySelector('#tutor-toggle').getBoundingClientRect().right<=innerWidth);
+ await tutorButton.click();
+ assert.equal(await page.locator('#tutor-window').isVisible(),true);
+ await page.click('#tutor-close');
+ assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
+ passed.push('the tutor panel follows the button during horizontal and vertical dragging, stays on its left at the right edge, and fits on its right at the left edge; button placement survives sidebar changes and reload');
+ passed.push('the tutor shows the current step and online mode in the title row and leaves at least 410px for messages at both desktop sizes');
  console.log(JSON.stringify({passed:passed.length,checks:passed},null,2));
 } finally {await browser?.close();child.kill();if(child.exitCode===null)await once(child,'exit');}

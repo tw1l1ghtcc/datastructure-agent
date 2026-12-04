@@ -52,7 +52,47 @@
   overflow-wrap: anywhere;
 }
 .vizwin .bsviz-explain{margin:0;border:0;border-radius:0;box-shadow:none}.vizwin .bsviz-explain-head{padding:0 0 6px;font-size:10px;font-weight:400}.vizwin .bsviz-explain-toggle{border-color:var(--bl-line);background:#fff;color:var(--bl-text-dim);font-size:10px}.vizwin .bsviz-caption{font-size:13px;border-left:0;padding:3px 0 6px}.vizwin .bsviz-status{font-size:11px;padding:0}.vizwin .viz-empty{color:#8994a7;padding:30px;max-width:300px;text-align:center}
-.vizwin .timeline{display:flex;align-items:center;gap:24px;min-width:0;padding:12px 14px;background:var(--bl-head);border-top:1px solid var(--bl-line)}.vizwin .tl-transport{display:flex;gap:5px;align-items:center;flex:0 0 auto}.vizwin .tl-btn{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--bl-line);border-radius:8px;background:#fff;color:var(--bl-text-dim);flex-shrink:0;cursor:pointer}.vizwin .tl-btn svg{width:13px;height:13px;fill:currentColor}.vizwin #playBtn{background:var(--bl-accent);border-color:var(--bl-accent);color:#fff}.vizwin .tl-btn:hover:not(:disabled){background:var(--accent-tint);color:var(--bl-accent)}.vizwin .tl-btn:disabled{opacity:.35;cursor:not-allowed}.vizwin .tl-ruler{position:relative;flex:1;min-width:0;height:36px;background:#f5f6f8;cursor:pointer;border:1px solid var(--bl-line);border-radius:8px;overflow:hidden;touch-action:pan-y}.vizwin .tl-ruler:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}.vizwin .tl-ticks{display:flex;height:100%}.vizwin .tl-tick{flex:1 1 0;min-width:0;position:relative;border-left:1px solid var(--bl-line);text-align:center;color:var(--bl-text-dim);font-size:10px;padding-top:16px;user-select:none}.vizwin .tl-tick:first-child{border-left:0}.vizwin .tl-ticks.is-sampled .tl-tick{position:absolute;width:0;height:100%}.vizwin .tl-ticks.is-sampled .tl-label{position:absolute;transform:translateX(-50%)}.vizwin .tl-dot{position:absolute;left:50%;top:6px;width:4px;height:4px;margin-left:-2px;background:#c6c5d3;border-radius:50%}.vizwin .tl-label{display:block;line-height:16px}.vizwin .tl-tick.is-done{color:var(--bl-text-dim)}.vizwin .tl-tick.is-current{background:var(--accent-tint);color:var(--bl-accent);font-weight:650}.vizwin .tl-tick.is-current .tl-dot{background:var(--bl-accent)}.vizwin .tl-tick.is-end .tl-dot{background:#428a70}.vizwin .tl-tick.is-current .tl-dot{background:var(--bl-accent)}.vizwin .tl-playhead{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--bl-accent);pointer-events:none}.vizwin[data-empty="true"] .tl-playhead{display:none}.vizwin[data-empty="true"] .tl-ticks{opacity:.3}
+.vizwin .timeline{display:flex;align-items:center;gap:24px;min-width:0;padding:12px 14px;background:var(--bl-head);border-top:1px solid var(--bl-line)}.vizwin .tl-transport{display:flex;gap:5px;align-items:center;flex:0 0 auto}.vizwin .tl-btn{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--bl-line);border-radius:8px;background:#fff;color:var(--bl-text-dim);flex-shrink:0;cursor:pointer}.vizwin .tl-btn svg{width:13px;height:13px;fill:currentColor}.vizwin #playBtn{background:var(--bl-accent);border-color:var(--bl-accent);color:#fff}.vizwin .tl-btn:hover:not(:disabled){background:var(--accent-tint);color:var(--bl-accent)}.vizwin .tl-btn:disabled{opacity:.35;cursor:not-allowed}
+.vizwin .tl-ruler {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  background: #f5f6f8;
+  cursor: pointer;
+  border: 1px solid var(--bl-line);
+  border-radius: 8px;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.vizwin .tl-ruler[data-scrubbing] { cursor: grabbing; }
+.vizwin .tl-ruler:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.vizwin .tl-thumb {
+  --tl-thumb-width: min(100%, clamp(26px, calc(var(--tl-step-width, 100%) - 8px), 156px));
+  position: absolute;
+  inset-block: 3px;
+  left: clamp(0px, calc(var(--tl-thumb-position, 50%) - var(--tl-thumb-width) / 2), calc(100% - var(--tl-thumb-width)));
+  width: var(--tl-thumb-width);
+  border: 1px solid rgb(55 125 217 / 24%);
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgb(174 216 255 / 76%), rgb(105 170 247 / 42%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 1px 3px rgb(42 89 156 / 16%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vizwin .tl-ruler:not([data-scrubbing]) .tl-thumb { transition: left 200ms cubic-bezier(.22, .75, .28, 1); }
+}
+.vizwin .tl-ticks { position: relative; display: flex; height: 100%; }
+.vizwin .tl-tick { flex: 1 1 0; min-width: 0; position: relative; text-align: center; color: var(--bl-text-dim); font-size: 10px; padding-top: 16px; user-select: none; }
+.vizwin .tl-ticks.is-sampled .tl-tick { position: absolute; width: 0; height: 100%; }
+.vizwin .tl-ticks.is-sampled .tl-label { position: absolute; transform: translateX(-50%); }
+.vizwin .tl-dot { position: absolute; left: 50%; top: 6px; width: 4px; height: 4px; margin-left: -2px; background: #c6c5d3; border-radius: 50%; }
+.vizwin .tl-label { display: block; line-height: 16px; }
+.vizwin .tl-tick.is-current { color: var(--bl-accent); font-weight: 650; }
+.vizwin .tl-tick.is-end .tl-dot { background: #428a70; }
+.vizwin .tl-tick.is-current .tl-dot { background: var(--bl-accent); }
+.vizwin[data-empty="true"] .tl-thumb { display: none; }
+.vizwin[data-empty="true"] .tl-ticks { opacity: .3; }
 .vizwin[data-full="true"]{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-width:none;max-height:none;z-index:60;border:0;border-radius:0;resize:none}.vizwin[data-full="true"] .win-bar{cursor:default}body.is-viz-full{overflow:hidden}body.is-viz-full .panel{transform:none!important}
 @media(max-width:1100px){.vizwin .win-sub{display:none}.vizwin .win-bar{gap:6px;padding:10px}.vizwin .win-title{font-size:13px}.vizwin .win-action{font-size:9px;padding:3px 5px}.vizwin .viewport-head .vh-sub{display:none}.vizwin .timeline{padding:10px;gap:14px}.vizwin .tl-btn{width:27px;height:29px}.vizwin .tl-transport{gap:4px}}
 @media(max-width:760px){#visualization-panel{height:580px}.vizwin{resize:none}.vizwin .win-sub{display:initial}}

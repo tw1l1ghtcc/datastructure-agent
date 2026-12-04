@@ -72,8 +72,8 @@ const TEMPLATE = `
     <div class="tl-ruler" data-tl-ruler tabindex="0" role="slider"
          aria-label="步骤时间轴：点击、拖动或按左右方向键跳到某一步"
          aria-valuemin="1" aria-valuemax="1" aria-valuenow="1">
+      <div class="tl-thumb" data-tl-thumb aria-hidden="true"></div>
       <div class="tl-ticks" data-tl-ticks></div>
-      <div class="tl-playhead" data-tl-playhead aria-hidden="true"></div>
     </div>
   </section>
 </div>
@@ -344,20 +344,24 @@ export function createVizWindow(host, {
   const scene = $('[data-viz-scene]');
   const warn = $('[data-viz-warn]');
   const tickHost = $('[data-tl-ticks]');
-  const playhead = $('[data-tl-playhead]');
+  const thumb = $('[data-tl-thumb]');
   const ruler = $('[data-tl-ruler]');
   const transport = $('[data-tl-transport]');
 
   const view = { x: 0, y: 0, scale: 1, min: 0.01, maxFit: 3, max: 6 };
-  let destroyed = false, fitFrame = null;
-  const queueFit = () => {
+  let destroyed = false, fitFrame = null, manuallyFramed = false;
+  const queueFit = (preserveManual = false) => {
     if (destroyed) return;
     if (fitFrame !== null) cancelAnimationFrame(fitFrame);
-    fitFrame = requestAnimationFrame(() => { fitFrame = null; if (!destroyed) fitView(); });
+    fitFrame = requestAnimationFrame(() => {
+      fitFrame = null;
+      if (!destroyed && (!preserveManual || !manuallyFramed)) fitView();
+    });
   };
   let viz = null;
   let currentRun = run;
   let state = { stepIndex: 0, total: 0, playing: false, canPrev: false, canNext: false };
+  let rulerPointer = null;
 
   const cameraViewport = () => stateLabel ? scene.querySelector('.b-graph-viewport') : body;
 
@@ -376,6 +380,7 @@ export function createVizWindow(host, {
   }
 
   function fitView() {
+    manuallyFramed = false;
     /* 合并（PR #66 §1）：主分支的可滚动树表不取景；plus 结构族卡片也不取景（各管各的 return） */
     if (scrollTrace) return;
     /* plus01&02 的**结构族**示例是"文档流卡片"（每层一张卡），本来就按容器宽度排好版，
@@ -414,6 +419,7 @@ export function createVizWindow(host, {
   });
   body.addEventListener('pointermove', (event) => {
     if (!panning) return;
+    manuallyFramed = true;
     view.x = event.clientX - panStart.x;
     view.y = event.clientY - panStart.y;
     applyView();
@@ -431,6 +437,7 @@ export function createVizWindow(host, {
     const cy = event.clientY - rect.top - rect.height / 2;
     const next = Math.min(view.max, Math.max(view.min, view.scale * (event.deltaY < 0 ? 1.12 : 1 / 1.12)));
     const k = next / view.scale;
+    manuallyFramed = true;
     view.x = cx - (cx - view.x) * k;
     view.y = cy - (cy - view.y) * k;
     view.scale = next;
@@ -490,6 +497,7 @@ export function createVizWindow(host, {
   function renderRuler(total) {
     ruler.setAttribute('aria-valuemin', '1');
     const count = Math.max(1, total);
+    thumb.style.setProperty('--tl-step-width', `${100 / count}%`);
     const tickCount = Math.min(count, 100);
     const sampled = tickCount < count;
     tickHost.classList.toggle('is-sampled', sampled);
@@ -509,15 +517,17 @@ export function createVizWindow(host, {
     updateLabelDensity();
   }
 
-  function renderPlayhead() {
-    const total = Math.max(1, state.total);
-    const pos = ((state.stepIndex + 0.5) / total) * 100;
-    const pct = `${Math.min(100, Math.max(0, pos))}%`;
-    playhead.style.left = pct;
+  function positionThumb(ratio) {
+    thumb.style.setProperty('--tl-thumb-position', `${ratio * 100}%`);
+  }
+  function snapThumbToStep() {
+    positionThumb((state.stepIndex + 0.5) / Math.max(1, state.total));
+  }
+  function renderTimelinePosition() {
+    if (rulerPointer === null) snapThumbToStep();
     ruler.setAttribute('aria-valuenow', String(state.stepIndex + 1));
     tickHost.querySelectorAll('.tl-tick').forEach(tick => {
       const index = Number(tick.dataset.index);
-      tick.classList.toggle('is-done', index < state.stepIndex);
       tick.classList.toggle('is-current', index === state.stepIndex);
       tick.classList.toggle('is-end', index === state.total - 1);
     });
@@ -539,13 +549,12 @@ export function createVizWindow(host, {
     });
   }
 
-  let rulerPointer = null;
   function seekFromEvent(event) {
     if (!currentRun || !state.total) return;
-    const rect = ruler.getBoundingClientRect();
-    const ratio = (event.clientX - rect.left) / Math.max(1, rect.width);
-    const total = Math.max(1, state.total);
-    const index = Math.min(total - 1, Math.max(0, Math.floor(ratio * total)));
+    const left = ruler.getBoundingClientRect().left + ruler.clientLeft;
+    const ratio = Math.max(0, Math.min(1, (event.clientX - left) / Math.max(1, ruler.clientWidth)));
+    positionThumb(ratio);
+    const index = Math.min(state.total - 1, Math.floor(ratio * state.total));
     if (index !== state.stepIndex || state.playing) onSeek?.(index);
   }
   ruler.addEventListener('pointerdown', (event) => {
@@ -553,13 +562,17 @@ export function createVizWindow(host, {
     ruler.focus({ preventScroll: true });
     ruler.setPointerCapture(event.pointerId);
     rulerPointer = event.pointerId;
+    ruler.dataset.scrubbing = 'true';
     seekFromEvent(event);
   });
   ruler.addEventListener('pointermove', (event) => {
     if (event.pointerId === rulerPointer) seekFromEvent(event);
   });
   function stopRulerDrag(event) {
-    if (event.pointerId === rulerPointer) rulerPointer = null;
+    if (event.pointerId !== rulerPointer) return;
+    rulerPointer = null;
+    delete ruler.dataset.scrubbing;
+    snapThumbToStep();
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     ruler.addEventListener(type, stopRulerDrag);
@@ -638,7 +651,7 @@ export function createVizWindow(host, {
     ruler.setAttribute('aria-disabled', String(!active));
     ruler.tabIndex = active ? 0 : -1;
     root.dataset.empty = String(!active);
-    if (active) renderPlayhead();
+    if (active) renderTimelinePosition();
     else {
       ruler.setAttribute('aria-valuenow','0');
       ruler.setAttribute('aria-valuemin','0');
@@ -656,7 +669,11 @@ export function createVizWindow(host, {
   }
   setStep(run?.steps[0] ?? null, {stepIndex:run ? 0 : -1,total:run?.steps.length ?? 0,canPrev:false,canNext:Boolean(run && run.steps.length > 1),playing:false});
 
-  const observer = new ResizeObserver(fullCanvas ? warnIfCanvasTiny : queueFit); observer.observe(body);
+  const observer = new ResizeObserver(() => {
+    if (fullCanvas || manuallyFramed) warnIfCanvasTiny();
+    else queueFit(true);
+  });
+  observer.observe(body);
   const rulerObserver = new ResizeObserver(updateLabelDensity); rulerObserver.observe(ruler);
   const bar = $('.win-bar'); let drag = null;
   bar.addEventListener('pointerdown', event => {

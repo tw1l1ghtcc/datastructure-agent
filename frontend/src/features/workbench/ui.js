@@ -13,8 +13,17 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
   const lifetime = new AbortController();
   const listen = (node, type, fn) => node.addEventListener(type, fn, { signal: lifetime.signal });
   const panel = $('tutor-window'), ball = $('tutor-toggle'), sidebar = $('sidebar-toggle');
+  const sidebarLayout = [...document.querySelectorAll('.sidebar, .sidebar .brand, .sidebar .nav-label, .app-shell, #learning-main, #workbench .workspace')];
+  let sidebarMotion = null;
   let algorithm = 'binary-search';
   const uiKey = 'datastructure-agent:workbench-ui:v1';
+  const ballPositionKey = 'datastructure-agent:tutor-button-position:v1';
+  const tutorInset = 12;
+  let ballPosition = null, ballDrag = null, suppressBallClick = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(ballPositionKey));
+    if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) ballPosition = saved;
+  } catch { /* The button still works when storage is unavailable. */ }
   const nav = document.querySelector('.sidebar nav');
   function syncNavIndicator() {
     const active = nav.querySelector('.nav-item.active');
@@ -31,20 +40,38 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
   const navObserver = new ResizeObserver(syncNavIndicator); navObserver.observe(nav);
   let open = false, returnFocus = ball, drag = null;
   const notePicker = $('note-unit'), noteContent = $('note-content'), noteStatus = $('note-status');
+  const noteStart = $('note-start'), noteSidebar = $('note-sidebar'), noteChapters = $('note-chapters');
   const noteOutline = $('note-outline');
   const outline = createNoteOutline(noteOutline);
+  for (const option of Array.from(notePicker.options).filter(option => option.value)) {
+    const [chapter, title = option.label] = option.label.split(' · ', 2);
+    const entry = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = '#knowledge?' + new URLSearchParams({ unit: option.value });
+    const number = document.createElement('span');
+    number.className = 'note-chapter-number';
+    number.textContent = chapter;
+    const description = document.createElement('span');
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const summary = document.createElement('small');
+    summary.textContent = option.dataset.summary;
+    const arrow = document.createElement('span');
+    arrow.className = 'note-chapter-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '›';
+    description.append(heading, summary);
+    link.append(number, description, arrow);
+    entry.append(link);
+    noteChapters.append(entry);
+  }
   let activeNote = '', renderedUnit = '', noteRequest = null;
-  let positionFrame = null;
-  function queuePosition() {
-    if (positionFrame !== null) return;
-    positionFrame = requestAnimationFrame(() => {
-      positionFrame = null;
-      const timeline = document.querySelector('.vizwin .timeline')?.getBoundingClientRect();
-      const base = innerWidth <= 540 ? 14 : 24, right = innerWidth <= 540 ? 14 : 26;
-      const x = innerWidth - right - ball.offsetWidth, y = innerHeight - base - ball.offsetHeight;
-      const overlaps = timeline && timeline.bottom > y && timeline.top < innerHeight - base && timeline.right > x && timeline.left < innerWidth - right;
-      ball.style.bottom = (overlaps ? innerHeight - timeline.top + 12 : base) + 'px';
-    });
+
+  function placeBall() {
+    if (!ballPosition || ball.hidden) return;
+    const x = Math.max(0, Math.min(innerWidth - ball.offsetWidth, ballPosition.x));
+    const y = Math.max(0, Math.min(innerHeight - ball.offsetHeight, ballPosition.y));
+    Object.assign(ball.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
   }
   try { document.body.dataset.sidebarCollapsed = localStorage.getItem(uiKey) !== 'expanded' ? 'true' : 'false'; } catch { /* Layout preference is optional. */ }
   function updateSidebar() {
@@ -56,9 +83,23 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
     syncNavIndicator();
   }
   updateSidebar();
+  function clearSidebarMotion() {
+    const motion = sidebarMotion;
+    sidebarMotion = null;
+    delete document.body.dataset.sidebarMotion;
+    for (const animation of motion ?? []) {
+      if (animation.playState === 'running') animation.cancel();
+    }
+  }
   listen(sidebar, 'click', () => {
+    document.body.dataset.sidebarMotion = 'true';
     document.body.dataset.sidebarCollapsed = document.body.dataset.sidebarCollapsed === 'true' ? 'false' : 'true';
     updateSidebar();
+    const motion = sidebarLayout.flatMap(node => node.getAnimations());
+    sidebarMotion = motion;
+    Promise.allSettled(motion.map(animation => animation.finished)).then(() => {
+      if (sidebarMotion === motion) clearSidebarMotion();
+    });
     try { localStorage.setItem(uiKey, document.body.dataset.sidebarCollapsed === 'true' ? 'collapsed' : 'expanded'); } catch { /* Optional preference. */ }
   });
   function focusNoteSection(section) {
@@ -84,6 +125,8 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
     noteRequest?.abort();
     noteStatus.hidden = true;
     notePicker.value = unit;
+    noteStart.hidden = Boolean(unit);
+    noteSidebar.hidden = !unit;
     noteOutline.hidden = noteContent.hidden = !unit || renderedUnit !== unit;
     if (!unit) return;
     if (renderedUnit !== unit) {
@@ -145,6 +188,7 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
     const nextAlgorithm = query.get('algorithm');
     const algorithmChanged = nextAlgorithm !== null && nextAlgorithm !== algorithm;
     if (!pageChanged && !algorithmChanged && (name !== 'knowledge' || activeNote === hash)) return;
+    if (pageChanged) clearSidebarMotion();
     if (name !== 'knowledge') noteRequest?.abort();
     document.querySelector('.vizwin[data-full="true"] [data-viz-full]')?.click();
     onNavigate(name, nextAlgorithm);
@@ -158,10 +202,11 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
     syncNavIndicator();
     currentPage = name; document.body.dataset.page = name;
     if (innerWidth <= 540) { document.body.dataset.sidebarCollapsed = 'true'; updateSidebar(); }
-    $('page-breadcrumb').textContent = pages[name]; document.title = pages[name] + ' · 看懂每一步';
+    document.title = pages[name] + ' · 看懂每一步';
     ball.hidden = name !== 'workbench' || algorithm === 'custom-array';
-    if (pageChanged) document.querySelector('[data-page-view="'+name+'"] h1')?.focus({preventScroll:true});
-    window.scrollTo(0,0); queuePosition();
+    placeBall();
+    if (pageChanged) $(name + '-heading')?.focus({preventScroll:true});
+    window.scrollTo(0,0);
     if (name === 'knowledge') {
       activeNote = hash;
       showNote(query.get('unit') ?? '', query.get('section'));
@@ -174,20 +219,63 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
   listen(window,'hashchange',()=>navigate(...route()));
   listen(window,'popstate',()=>navigate(...route()));
 
-  function clampPosition() {
-    if (!open || !panel.style.left) return;
-    const rect = panel.getBoundingClientRect();
-    panel.style.left = Math.max(12, Math.min(innerWidth - rect.width - 12, rect.left)) + 'px';
-    panel.style.top = Math.max(12, Math.min(innerHeight - rect.height - 12, rect.top)) + 'px';
+  function placeTutorPanel(left, top) {
+    const maxLeft = innerWidth - panel.offsetWidth - tutorInset;
+    const maxTop = innerHeight - panel.offsetHeight - tutorInset;
+    panel.style.left = Math.max(tutorInset, Math.min(maxLeft, left)) + 'px';
+    panel.style.top = Math.max(tutorInset, Math.min(maxTop, top)) + 'px';
+  }
+  function followTutorBall() {
+    if (!open) return;
+    const anchor = ball.getBoundingClientRect();
+    const left = anchor.left - panel.offsetWidth - tutorInset;
+    const verticalProgress = anchor.top / Math.max(1, innerHeight - anchor.height);
+    const travel = innerHeight - panel.offsetHeight - 2 * tutorInset;
+    placeTutorPanel(left >= tutorInset ? left : anchor.right + tutorInset, tutorInset + verticalProgress * travel);
   }
   function show(value, restoreFocus = true) {
     open = value; panel.hidden = !value; ball.setAttribute('aria-expanded', String(value));
     ball.setAttribute('aria-label', value ? '收起步骤辅导' : '打开步骤辅导');
     if (value) {
-      clampPosition(); $('tutor-close').focus({ preventScroll: true });
+      followTutorBall(); $('tutor-close').focus({ preventScroll: true });
     } else if (restoreFocus) returnFocus.focus({ preventScroll: true });
   }
-  listen(ball, 'click', () => { returnFocus = ball; show(!open); });
+  listen(ball, 'pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    const rect = ball.getBoundingClientRect();
+    suppressBallClick = false;
+    ballDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+    ball.setPointerCapture(event.pointerId);
+  });
+  listen(ball, 'pointermove', event => {
+    if (ballDrag?.pointerId !== event.pointerId) return;
+    const dx = event.clientX - ballDrag.x, dy = event.clientY - ballDrag.y;
+    if (!ballDrag.moved && Math.hypot(dx, dy) < 5) return;
+    ballDrag.moved = true;
+    ball.dataset.dragging = 'true';
+    ballPosition = { x: ballDrag.left + dx, y: ballDrag.top + dy };
+    placeBall();
+    followTutorBall();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(ball, type, event => {
+    if (ballDrag?.pointerId !== event.pointerId) return;
+    const moved = ballDrag.moved;
+    ballDrag = null;
+    delete ball.dataset.dragging;
+    if (!moved) return;
+    suppressBallClick = true;
+    const { left, top } = ball.getBoundingClientRect();
+    ballPosition = { x: left, y: top };
+    try { localStorage.setItem(ballPositionKey, JSON.stringify(ballPosition)); } catch { /* Keep the current position. */ }
+  });
+  listen(ball, 'click', event => {
+    if (suppressBallClick && event.detail > 0) {
+      suppressBallClick = false;
+      return;
+    }
+    returnFocus = ball;
+    show(!open);
+  });
   listen($('tutor-close'), 'click', () => show(false));
   listen(document, 'pointerdown', event => {
     if (open && !drag && !panel.contains(event.target) && !ball.contains(event.target)) show(false, false);
@@ -201,18 +289,14 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
     if (event.button !== 0 || event.target.closest('button')) return;
     const rect = panel.getBoundingClientRect();
     drag = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    panel.style.left = rect.left + 'px'; panel.style.top = rect.top + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
     handle.setPointerCapture(event.pointerId); event.preventDefault();
   });
   listen(handle, 'pointermove', event => {
     if (!drag) return;
-    panel.style.left = (event.clientX - drag.x) + 'px'; panel.style.top = (event.clientY - drag.y) + 'px'; clampPosition();
+    placeTutorPanel(event.clientX - drag.x, event.clientY - drag.y);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(handle, type, () => { drag = null; });
-  listen(window, 'resize', () => { clampPosition(); queuePosition(); });
-  listen(window, 'scroll', queuePosition);
-  const layoutObserver = new ResizeObserver(queuePosition);
-  layoutObserver.observe($('visualization-panel'));
+  listen(window, 'resize', () => { placeBall(); followTutorBall(); });
   const prompts = {
     init: '二分查找为什么要求数组有序？',
     probe: '这次比较后，可以排除哪一半区间？',
@@ -248,6 +332,7 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
       const tutorUnavailable = value === 'custom-array' || isPlus(value);
       if (tutorUnavailable && open) show(false, false);
       ball.hidden = currentPage !== 'workbench' || tutorUnavailable;
+      placeBall();
     },
     setContext(context) {
       const data = eAlgorithm(algorithm) ?? gAlgorithm(algorithm);
@@ -274,8 +359,7 @@ export function createWorkbenchUI({ onNavigate = () => {} } = {}) {
         return;
       }
       $('tutor-prompt').textContent = activePrompts[context?.step?.event] || activePrompts.init;
-      queuePosition();
     },
-    destroy() { lifetime.abort(); noteRequest?.abort(); navObserver.disconnect(); delete nav.dataset.indicatorReady; nav.classList.remove('indicator-animated'); layoutObserver.disconnect(); if (positionFrame !== null) cancelAnimationFrame(positionFrame); }
+    destroy() { lifetime.abort(); noteRequest?.abort(); clearSidebarMotion(); navObserver.disconnect(); delete nav.dataset.indicatorReady; nav.classList.remove('indicator-animated'); }
   };
 }

@@ -45,16 +45,29 @@ try {
  const track = await ruler.boundingBox();
  const trackX = fraction => track.x + track.width * fraction;
  const trackY = track.y + track.height / 2;
+ const thumb = ruler.locator('[data-tl-thumb]');
+ const thumbCenter = async () => {
+   const rect = await thumb.boundingBox();
+   return rect.x + rect.width / 2;
+ };
  await page.mouse.move(trackX(.1), trackY);
  await page.mouse.down();
  await page.mouse.move(trackX(.5), trackY, { steps: 4 });
  assert.equal(await ruler.getAttribute('aria-valuenow'), '3');
  assert.equal(await page.locator('#code-lines li.active').getAttribute('data-line-id'), run.steps[2].lineId);
+ assert.ok(Math.abs(await thumbCenter() - trackX(.5)) < 2);
+ await page.mouse.move(trackX(.55), trackY);
+ assert.equal(await ruler.getAttribute('aria-valuenow'), '3');
+ assert.ok(Math.abs(await thumbCenter() - trackX(.55)) < 2);
  await page.mouse.move(trackX(1.05), trackY, { steps: 4 });
  assert.equal(await ruler.getAttribute('aria-valuenow'), '5');
- await page.mouse.move(trackX(.3), trackY, { steps: 4 });
+ const edgeThumb = await thumb.boundingBox();
+ assert.ok(Math.abs(edgeThumb.x + edgeThumb.width - (track.x + track.width)) < 2);
+ await page.mouse.move(trackX(.34), trackY, { steps: 4 });
  assert.equal(await ruler.getAttribute('aria-valuenow'), '2');
  await page.mouse.up();
+ await thumb.evaluate(node=>Promise.allSettled(node.getAnimations().map(animation=>animation.finished)));
+ assert.ok(Math.abs(await thumbCenter() - trackX(.3)) < 2);
  await page.mouse.move(trackX(.7), trackY);
  assert.equal(await ruler.getAttribute('aria-valuenow'), '2');
  await page.click('#resetBtn');await page.click('#playBtn');assert.equal(await page.locator('#playBtn').innerText(),'暂停');
@@ -62,7 +75,7 @@ try {
  count=await page.evaluate(()=>window.__steps.length);await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>window.__steps.length),count);
  await page.evaluate(()=>{if(document.querySelector('#tutor-window').hidden)document.querySelector('#tutor-toggle').click();});await page.fill('#question-input','这一步依据是什么');await page.click('#send-btn');await page.waitForFunction(()=>!document.querySelector('#send-btn').disabled);
  assert.equal(await page.locator('#exercise-mount').getAttribute('data-step-index'),'1');
- passed.push('timeline click/drag/keyboard/first/last preserve one pointer, source and 05/07 contexts; seeking stops playback');
+ passed.push('timeline thumb follows the pointer within a step, stays inside the ends and snaps on release; click, drag and keys preserve source and 05/07 contexts');
  await page.click('#tutor-close');
  // Fit, zoom and drag move the viewport, never the algorithm step.
  const view=page.locator('[data-viz-body]'),scene=page.locator('[data-viz-scene]');
@@ -76,6 +89,12 @@ try {
  await page.keyboard.up('Control');
  assert.notEqual(await scene.getAttribute('style'), before);
  before=await scene.getAttribute('style');await page.mouse.down();await page.mouse.move(x+40,y+25,{steps:5});await page.mouse.up();assert.notEqual(await scene.getAttribute('style'),before);
+ const manualCamera=await scene.getAttribute('style');
+ for (const width of [210,70]) {
+   await page.click('#sidebar-toggle');
+   await page.waitForFunction(target=>document.querySelector('#sidebar').getBoundingClientRect().width===target,width);
+   assert.equal(await scene.getAttribute('style'),manualCamera);
+ }
  await view.focus();await page.keyboard.press('Home');assert.match(await scene.getAttribute('style'),/translate\(0px, 0px\)/);assert.equal(await ruler.getAttribute('aria-valuenow'),'2');
  const bar=await page.locator('.win-title').boundingBox();await page.mouse.move(bar.x+bar.width/2,bar.y+bar.height/2);await page.mouse.down();await page.mouse.move(bar.x+bar.width/2+8,bar.y+bar.height/2+8,{steps:4});await page.mouse.up();assert.ok(await page.locator('.vizwin').getAttribute('style'));
  passed.push('Ctrl + wheel zoom, viewport pan, Home fit and window drag preserve the selected step');
